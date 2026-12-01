@@ -93,6 +93,7 @@ class Tmdb:
         countries = [c["iso_3166_1"] for c in d.get("production_countries", [])] or d.get("origin_country", [])
         return Title(
             id=f"tmdb:{kind}:{tmdb_id}", kind=kind, title=name,
+            original_title=d.get("original_title") or d.get("original_name"),
             year=int(date[:4]) if date[:4].isdigit() else None,
             directors=directors, countries=countries, runtime_min=runtime,
             genres=self._genres(d, kind, cfg), subject=shorten(overview),

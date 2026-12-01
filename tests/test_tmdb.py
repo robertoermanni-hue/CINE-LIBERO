@@ -18,7 +18,7 @@ CFG = Config(
 
 def movie(overview="Un commissario uccide l'amante.", providers=None, title="Indagine"):
     return {
-        "id": 1, "title": title, "release_date": "1970-02-09", "runtime": 115,
+        "id": 1, "title": title, "original_title": "Indagine originale", "release_date": "1970-02-09", "runtime": 115,
         "overview": overview, "genres": [{"id": 80, "name": "Crime"}, {"id": 18, "name": "Drama"}],
         "production_countries": [{"iso_3166_1": "IT"}],
         "credits": {"crew": [{"job": "Director", "name": "Elio Petri"}, {"job": "Writer", "name": "Ugo Pirro"}]},
@@ -51,6 +51,7 @@ def test_title_builds_sources_only_free_and_ads():
     assert (rai.start_s, rai.ads, rai.login, rai.family) == (10, "breaks", True, "platform")
     assert rai.query == "Indagine"
     assert t.directors == ["Elio Petri"]
+    assert t.original_title == "Indagine originale"
     assert t.year == 1970 and t.runtime_min == 115 and t.countries == ["IT"]
     assert set(t.genres) == {"Poliziesco", "Drammatico", "Spy story"}
     assert t.subject_source == "tmdb-it"

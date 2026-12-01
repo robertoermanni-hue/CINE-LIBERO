@@ -34,6 +34,7 @@ class Title:
     subject: str
     subject_source: str  # "tmdb-it" | "tmdb-en" | "archive"
     favorite: bool = False
+    original_title: str | None = None
     sources: list[Source] = field(default_factory=list)
 
 
