@@ -21,10 +21,16 @@ class FakeTmdb:
     def director_titles(self, name):
         return []
 
+    def actor_titles(self, name):
+        return [500] if name == "Gian Maria Volonté" else []
+
     def title(self, kind, tmdb_id, cfg):
         if tmdb_id in self.fail:
             raise RuntimeError("rotto")
-        return title(f"tmdb:{kind}:{tmdb_id}")
+        t = title(f"tmdb:{kind}:{tmdb_id}")
+        if tmdb_id == 500:
+            t.cast = ["Gian Maria Volonté"]
+        return t
 
 
 def write_config(d):
@@ -81,3 +87,11 @@ def test_failing_discover_does_not_stop_build(tmp_path):
             raise RuntimeError("TMDB giù")
     code, out = go(tmp_path, Broken([]), archive=[title("ia:x", "archive")])
     assert code == 0 and len(read(out)["titles"]) == 1
+
+
+def test_priority_actor_film_collected_and_first(tmp_path):
+    (tmp_path / "attori.yaml").write_text("prioritari: [Gian Maria Volonté]\nattori: []\n", encoding="utf-8")
+    code, out = go(tmp_path, FakeTmdb([1, 2]))
+    titles = read(out)["titles"]
+    assert code == 0 and titles[0]["id"] == "tmdb:movie:500"
+    assert titles[0]["priority"] == 2 and titles[0]["cast"] == ["Gian Maria Volonté"]

@@ -21,3 +21,22 @@ def test_empty_registi_list_is_allowed(tmp_path):
     (tmp_path / "generi.yaml").write_text("generi: {}\n", encoding="utf-8")
     (tmp_path / "piattaforme.yaml").write_text("piattaforme: {}\n", encoding="utf-8")
     assert load_config(tmp_path).registi == []
+
+
+def test_load_attori_and_priority(tmp_path):
+    (tmp_path / "registi.yaml").write_text("registi: [Jim Jarmusch]\n", encoding="utf-8")
+    (tmp_path / "attori.yaml").write_text("prioritari: [Gian Maria Volonté]\nattori: [Meryl Streep]\n",
+                                          encoding="utf-8")
+    (tmp_path / "generi.yaml").write_text("generi: {}\n", encoding="utf-8")
+    (tmp_path / "piattaforme.yaml").write_text("piattaforme: {}\n", encoding="utf-8")
+    cfg = load_config(tmp_path)
+    assert cfg.prioritari == ["Gian Maria Volonté"]
+    assert cfg.attori == ["Meryl Streep"]
+
+
+def test_attori_file_optional(tmp_path):
+    for f, body in [("registi.yaml", "registi: []\n"), ("generi.yaml", "generi: {}\n"),
+                    ("piattaforme.yaml", "piattaforme: {}\n")]:
+        (tmp_path / f).write_text(body, encoding="utf-8")
+    cfg = load_config(tmp_path)
+    assert cfg.attori == [] and cfg.prioritari == []

@@ -12,6 +12,7 @@ API = "https://api.themoviedb.org/3"
 REGION = "IT"
 FREE_TYPES = ("free", "ads")
 MAX_PAGES = 10
+CAST_SIZE = 6
 UNKNOWN_PLATFORM = {"start_s": 15, "ads": "breaks", "login": False}
 
 log = logging.getLogger(__name__)
@@ -62,18 +63,25 @@ class Tmdb:
                 page += 1
         return ids
 
-    def director_titles(self, name: str) -> list[int]:
+    def _credits(self, name: str, department: str) -> dict | None:
         people = self._get("/search/person", query=name).get("results", [])
-        directors = [p for p in people if p.get("known_for_department") == "Directing"] or people
-        if not directors:
-            log.warning("Regista non trovato su TMDB: %s", name)
-            return []
-        crew = self._get(f"/person/{directors[0]['id']}/movie_credits").get("crew", [])
-        ids: list[int] = []
-        for c in crew:
-            if c.get("job") == "Director" and c["id"] not in ids:
-                ids.append(c["id"])
-        return ids
+        match = [p for p in people if p.get("known_for_department") == department] or people
+        if not match:
+            log.warning("Persona non trovata su TMDB: %s", name)
+            return None
+        return self._get(f"/person/{match[0]['id']}/movie_credits")
+
+    @staticmethod
+    def _unique(ids) -> list[int]:
+        return list(dict.fromkeys(ids))
+
+    def director_titles(self, name: str) -> list[int]:
+        credits = self._credits(name, "Directing") or {}
+        return self._unique(c["id"] for c in credits.get("crew", []) if c.get("job") == "Director")
+
+    def actor_titles(self, name: str) -> list[int]:
+        credits = self._credits(name, "Acting") or {}
+        return self._unique(c["id"] for c in credits.get("cast", []))
 
     def title(self, kind: str, tmdb_id: int, cfg: Config) -> Title | None:
         d = self._get(f"/{kind}/{tmdb_id}", language="it-IT",
@@ -92,12 +100,14 @@ class Tmdb:
             directors = [c["name"] for c in d.get("credits", {}).get("crew", []) if c.get("job") == "Director"]
         else:
             directors = [c["name"] for c in d.get("created_by", [])]
+        cast = [c["name"] for c in sorted(d.get("credits", {}).get("cast", []),
+                                         key=lambda c: c.get("order", 999))][:CAST_SIZE]
         countries = [c["iso_3166_1"] for c in d.get("production_countries", [])] or d.get("origin_country", [])
         return Title(
             id=f"tmdb:{kind}:{tmdb_id}", kind=kind, title=name,
             original_title=d.get("original_title") or d.get("original_name"),
             year=int(date[:4]) if date[:4].isdigit() else None,
-            directors=directors, countries=countries, runtime_min=runtime,
+            directors=directors, cast=cast, countries=countries, runtime_min=runtime,
             genres=self._genres(d, kind, cfg), subject=shorten(overview),
             subject_source=subject_source, sources=sources,
         )

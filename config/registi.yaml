@@ -1,5 +1,51 @@
-# Registi preferiti: salgono in cima in ogni lista.
-# Uno per riga, con il nome come compare su TMDB. Esempio:
-#   - Elio Petri
-#   - Francesco Rosi
-registi: []
+# Registi preferiti: i loro film entrano nel catalogo (se gratuiti) qualunque sia il genere
+# e salgono in cima alle liste. Uno per riga, nome come su TMDB.
+registi:
+  # Nord America
+  - Jim Jarmusch
+  - Sean Baker
+  - Kelly Reichardt
+  - Richard Linklater
+  - Celine Song
+  - Xavier Dolan
+  - Denis Villeneuve
+  - Greta Gerwig
+  - David Lowery
+  - Chloé Zhao
+  # Europa
+  - Céline Sciamma
+  - Yorgos Lanthimos
+  - Ruben Östlund
+  - Alice Rohrwacher
+  - Matteo Garrone
+  - Joachim Trier
+  - Lukas Dhont
+  - Christian Petzold
+  - Cristian Mungiu
+  - Nuri Bilge Ceylan
+  - Aki Kaurismäki
+  - Carla Simón
+  # Asia
+  - Wong Kar-wai
+  - Hirokazu Kore-eda
+  - Ryûsuke Hamaguchi
+  - Lee Chang-dong
+  - Hong Sang-soo
+  - Apichatpong Weerasethakul
+  - Tsai Ming-liang
+  - Jia Zhangke
+  - Bi Gan
+  - Asghar Farhadi
+  - Jafar Panahi
+  # America Latina
+  - Lucrecia Martel
+  - Kleber Mendonça Filho
+  - Alfonso Cuarón
+  - Carlos Reygadas
+  - Pablo Larraín
+  - Ciro Guerra
+  # Africa e Medio Oriente
+  - Abderrahmane Sissako
+  - Mati Diop
+  - Nadine Labaki
+  - Elia Suleiman

@@ -142,3 +142,19 @@ def test_discover_also_searches_italian_titles():
     responses.get(f"{API}/discover/movie", json={"results": [{"id": 9}], "total_pages": 1})
     assert client().discover("movie", GenreRule([80], [], [])) == [7, 9]
     assert "with_origin_country=IT" in responses.calls[1].request.url
+
+
+@responses.activate
+def test_title_has_top_cast():
+    m = movie()
+    m["credits"]["cast"] = [{"name": f"Attore {i}", "order": i} for i in range(10)]
+    responses.get(f"{API}/movie/1", json=m)
+    assert client().title("movie", 1, CFG).cast == [f"Attore {i}" for i in range(6)]
+
+
+@responses.activate
+def test_actor_titles_from_cast_credits():
+    responses.get(f"{API}/search/person", json={"results": [{"id": 6, "known_for_department": "Acting"}]})
+    responses.get(f"{API}/person/6/movie_credits", json={"cast": [{"id": 11}, {"id": 12}, {"id": 11}],
+                                                         "crew": [{"id": 99, "job": "Director"}]})
+    assert client().actor_titles("Gian Maria Volonté") == [11, 12]

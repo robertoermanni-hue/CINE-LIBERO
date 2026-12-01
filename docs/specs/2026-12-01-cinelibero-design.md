@@ -111,9 +111,15 @@ pubblicità (no / breve / interruzioni), login, sottotitoli/lingua,
 Dalla trama italiana TMDB, accorciata a due righe; se manca, trama inglese
 tradotta o incipit Wikipedia, con indicazione della provenienza.
 
-### Priorità registi
-Lista registi fornita dall'utente (file nel repository). Ordinamento di ogni
-lista: registi preferiti prima, poi il resto; a parità, la fonte più veloce.
+### Priorità registi e attori (aggiornato 2 dicembre 2026)
+Liste fornite dall'utente: `config/registi.yaml` (43 registi, cinema d'autore
+internazionale) e `config/attori.yaml` (49 attori + 3 prioritari: Gian Maria
+Volonté, Robert De Niro, Michael Caine). I film di registi e attori entrano
+nel catalogo se gratuiti, qualunque sia il genere.
+Ogni scheda riporta i primi 6 attori del cast. Ordinamento di ogni lista:
+prioritari (priority 2), poi preferiti (1), poi il resto; a parità, la fonte
+più veloce, poi l'anno più recente. Nell'app: sezione "I miei attori" accanto
+a "I miei registi".
 
 ## 6. Architettura
 

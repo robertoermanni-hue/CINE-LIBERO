@@ -9,6 +9,7 @@ import os
 import sys
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -21,14 +22,16 @@ from .models import Catalog, Title
 from .tmdb import Tmdb
 
 MIN_RATIO = 0.5  # sotto metà dei titoli di ieri non si pubblica
+DETAIL_WORKERS = 8  # richieste TMDB in parallelo (ben sotto il limite di TMDB)
 log = logging.getLogger("redazione")
 
 
-def collect_tmdb(tmdb, cfg: Config) -> list[Title]:
-    wanted: list[tuple[str, int]] = []
+def collect_tmdb(tmdb, cfg: Config, workers: int = DETAIL_WORKERS) -> list[Title]:
+    wanted: dict[tuple[str, int], None] = {}  # dizionario come insieme ordinato
 
     def add(kind, ids):
-        wanted.extend((kind, i) for i in ids if (kind, i) not in wanted)
+        for i in ids:
+            wanted.setdefault((kind, i), None)
 
     for label, rule in cfg.generi.items():
         for kind in ("movie", "tv"):
@@ -36,21 +39,25 @@ def collect_tmdb(tmdb, cfg: Config) -> list[Title]:
                 add(kind, tmdb.discover(kind, rule))
             except Exception as e:
                 log.warning("Ricerca TMDB %s/%s fallita: %s", label, kind, e)
-    for name in cfg.registi:
+    people = [(n, tmdb.director_titles) for n in cfg.registi]
+    people += [(n, tmdb.actor_titles) for n in dict.fromkeys([*cfg.prioritari, *cfg.attori])]
+    for name, fetch in people:
         try:
-            add("movie", tmdb.director_titles(name))
+            add("movie", fetch(name))
         except Exception as e:
-            log.warning("Regista %s: ricerca fallita: %s", name, e)
-    titles = []
-    for kind, tmdb_id in wanted:
+            log.warning("%s: ricerca fallita: %s", name, e)
+
+    def detail(item):
+        kind, tmdb_id = item
         try:
-            t = tmdb.title(kind, tmdb_id, cfg)
+            return tmdb.title(kind, tmdb_id, cfg)
         except Exception as e:
             log.warning("TMDB %s/%s saltato: %s", kind, tmdb_id, e)
-            continue
-        if t:
-            titles.append(t)
-    return titles
+            return None
+
+    log.info("Schede TMDB da controllare: %d", len(wanted))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return [t for t in pool.map(detail, wanted) if t]
 
 
 def _previous_count(path: Path | None) -> int:
@@ -72,7 +79,7 @@ def run(config_dir: Path, out: Path, previous: Path | None, *, tmdb, archive_fn,
         titles += archive_fn(cfg)
     except Exception as e:
         log.warning("Internet Archive non disponibile: %s", e)
-    titles = check_fn(merge(titles, cfg.registi))
+    titles = check_fn(merge(titles, cfg.registi, cfg.attori, cfg.prioritari))
 
     prev = _previous_count(previous)
     if not titles or (prev and len(titles) < prev * MIN_RATIO):
@@ -92,7 +99,8 @@ def run(config_dir: Path, out: Path, previous: Path | None, *, tmdb, archive_fn,
     tmp.replace(out)
 
     per_platform = Counter(s.platform for t in titles for s in t.sources)
-    print(f"Titoli: {len(titles)} (ieri {prev}) · preferiti: {sum(t.favorite for t in titles)}")
+    print(f"Titoli: {len(titles)} (ieri {prev}) · preferiti: {sum(t.favorite for t in titles)}"
+          f" · prioritari: {sum(t.priority == 2 for t in titles)}")
     for k, n in per_platform.most_common():
         print(f"  {platforms.get(k, {}).get('name', k)}: {n}")
     print(f"Durata: {time.monotonic() - started:.0f} s · file: {out} ({out.stat().st_size // 1024} KB)")

@@ -64,3 +64,15 @@ def test_merge_of_4000_titles_is_fast():
     start = time.monotonic()
     assert len(merge(many, [])) == 4000
     assert time.monotonic() - start < 2
+
+
+def test_priority_actor_beats_favorite_director():
+    a = t("tmdb:movie:1", "Regista preferito", 2000, [src("archive", 2)], ["Jim Jarmusch"])
+    b = t("tmdb:movie:2", "Attore prioritario", 1970, [src("raiplay", 10)])
+    b.cast = ["Gian María Volonté"]
+    c = t("tmdb:movie:3", "Attore preferito", 1980, [src("raiplay", 10)])
+    c.cast = ["Meryl Streep"]
+    out = merge([a, b, c], ["Jim Jarmusch"], attori=["Meryl Streep"], prioritari=["Gian Maria Volonté"])
+    assert [x.title for x in out] == ["Attore prioritario", "Regista preferito", "Attore preferito"]
+    assert [x.priority for x in out] == [2, 1, 1]
+    assert all(x.favorite for x in out)

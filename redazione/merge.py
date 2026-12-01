@@ -40,13 +40,14 @@ def _absorb(keep: Title, other: Title) -> None:
             seen.add((s.platform, s.url))
     if not keep.subject.strip() and other.subject.strip():
         keep.subject, keep.subject_source = other.subject, other.subject_source
-    for field in ("directors", "countries", "genres"):
+    for field in ("directors", "cast", "countries", "genres"):
         if not getattr(keep, field):
             setattr(keep, field, list(getattr(other, field)))
     keep.runtime_min = keep.runtime_min or other.runtime_min
 
 
-def merge(titles: list[Title], registi: list[str]) -> list[Title]:
+def merge(titles: list[Title], registi: list[str], attori: list[str] = (),
+          prioritari: list[str] = ()) -> list[Title]:
     # TMDB per primo: i suoi metadati vincono.
     ordered = sorted(titles, key=lambda t: not t.id.startswith("tmdb:"))
     out: list[Title] = []
@@ -66,10 +67,13 @@ def merge(titles: list[Title], registi: list[str]) -> list[Title]:
             by_id[t.id] = t
             for k in keys:
                 by_key.setdefault(k, []).append(t)
-    fav = {normalize(r) for r in registi}
+    top = {normalize(p) for p in prioritari}
+    fav = {normalize(p) for p in [*registi, *attori]}
     for t in out:
-        t.favorite = any(normalize(d) in fav for d in t.directors)
+        people = {normalize(p) for p in [*t.directors, *t.cast]}
+        t.priority = 2 if people & top else 1 if people & fav else 0
+        t.favorite = t.priority > 0
         t.sources.sort(key=lambda s: s.start_s)
-    out.sort(key=lambda t: (not t.favorite, min(s.start_s for s in t.sources) if t.sources else 999,
+    out.sort(key=lambda t: (-t.priority, min(s.start_s for s in t.sources) if t.sources else 999,
                             -(t.year or 0)))
     return out

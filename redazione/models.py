@@ -35,6 +35,8 @@ class Title:
     subject_source: str  # "tmdb-it" | "tmdb-en" | "archive"
     favorite: bool = False
     original_title: str | None = None
+    cast: list[str] = field(default_factory=list)  # primi attori in ordine di cartellone
+    priority: int = 0  # 2 = persona prioritaria, 1 = preferita, 0 = nessuna
     sources: list[Source] = field(default_factory=list)
 
 
