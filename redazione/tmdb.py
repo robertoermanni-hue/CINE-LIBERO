@@ -22,6 +22,7 @@ class Tmdb:
         self.session = session
         self.headers = {"Authorization": f"Bearer {token}", "accept": "application/json"}
         self._keyword_ids: dict[str, int | None] = {}
+        self.seen_providers: dict[str, str] = {}  # piattaforme fuori config: chiave -> nome
 
     def _get(self, path: str, **params) -> dict:
         return get_json(self.session, f"{API}{path}", params=params or None, headers=self.headers)
@@ -112,8 +113,7 @@ class Tmdb:
                 out.append(label)
         return out
 
-    @staticmethod
-    def _sources(d: dict, name: str, cfg: Config) -> list[Source]:
+    def _sources(self, d: dict, name: str, cfg: Config) -> list[Source]:
         it = d.get("watch/providers", {}).get("results", {}).get(REGION, {})
         by_id = {pid: (key, p) for key, p in cfg.piattaforme.items() for pid in p.tmdb_provider_ids}
         out: list[Source] = []
@@ -125,6 +125,7 @@ class Tmdb:
                     info = {"start_s": p.start_s, "ads": p.ads, "login": p.login}
                 else:
                     key, info = f"tmdb-{prov['provider_id']}", UNKNOWN_PLATFORM
+                    self.seen_providers[key] = prov.get("provider_name", key)
                 if key in seen:
                     continue
                 seen.add(key)

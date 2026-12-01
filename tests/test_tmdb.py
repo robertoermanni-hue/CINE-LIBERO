@@ -117,3 +117,12 @@ def test_discover_resolves_keywords():
     responses.get(f"{API}/discover/tv", json={"results": [{"id": 70}], "total_pages": 1})
     assert client().discover("tv", GenreRule([], [], ["spy"])) == [70]
     assert "with_keywords=4" in responses.calls[1].request.url
+
+
+@responses.activate
+def test_unknown_provider_names_are_remembered():
+    responses.get(f"{API}/movie/1", json=movie(providers={
+        "link": "l", "free": [{"provider_id": 999, "provider_name": "Cineteca Nuova"}]}))
+    c = client()
+    c.title("movie", 1, CFG)
+    assert c.seen_providers == {"tmdb-999": "Cineteca Nuova"}

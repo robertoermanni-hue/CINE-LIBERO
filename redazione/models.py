@@ -42,11 +42,13 @@ class Title:
 class Catalog:
     titles: list[Title]
     generated_at: str
+    platforms: dict[str, dict] = field(default_factory=dict)  # chiave -> {name, android_package}
 
     def to_dict(self) -> dict:
         return {
             "version": CATALOG_VERSION,
             "generated_at": self.generated_at,
             "attribution": ATTRIBUTION,
+            "platforms": self.platforms,
             "titles": [asdict(t) for t in self.titles],
         }
