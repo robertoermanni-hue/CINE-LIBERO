@@ -198,8 +198,12 @@ di controllo dei link, stile grafico (scuro, leggibile da 3 metri).
 
 ## 11. Domande aperte
 
-1. Chiavetta: marca **Strong** (Android TV / Google TV certificato, con
-   Play Store). Modello e versione Android da confermare.
+1. Chiavetta: **Strong "TV Stick", Android TV 14**, patch di sicurezza
+   5 giugno 2026, build UKG3.251130.001. Conseguenze per il costruttore:
+   l'app punta ad Android 14 (minimo resta 8.0 per il telefono);
+   da Android 11 in poi per aprire altre app serve dichiararle nel manifest
+   (`<queries>`); l'installazione manuale richiede di autorizzare
+   "origini sconosciute" per l'app usata per installare.
 2. Repository del catalogo: **privato** (proposta mia, in attesa di conferma).
 3. Fonti bloccate in Italia: **escluse** (proposta mia, in attesa di conferma).
 4. Lista registi preferiti: in arrivo dall'utente.
