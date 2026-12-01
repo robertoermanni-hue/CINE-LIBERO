@@ -78,11 +78,11 @@ def test_recent_film_without_free_license_skipped():
 
 
 @responses.activate
-def test_recent_film_with_public_domain_license_kept():
+def test_recent_film_with_self_declared_license_skipped():
     search({"identifier": "pd", "title": "PD", "year": 1990, "subject": "documentary crime"})
     meta("pd", [{"name": "p.mp4", "size": "10"}],
          licenseurl="http://creativecommons.org/publicdomain/mark/1.0/")
-    assert len(archive_titles(http.make_session(), CFG)) == 1
+    assert archive_titles(http.make_session(), CFG) == []
 
 
 @responses.activate
@@ -90,3 +90,17 @@ def test_film_up_to_1963_kept_without_license():
     search({"identifier": "old", "title": "Old", "year": 1963, "subject": "crime"})
     meta("old", [{"name": "o.mp4", "size": "10"}])
     assert len(archive_titles(http.make_session(), CFG)) == 1
+
+
+@responses.activate
+def test_film_without_year_skipped():
+    search({"identifier": "ny", "title": "No year", "subject": "crime"})
+    meta("ny", [{"name": "n.mp4", "size": "10"}])
+    assert archive_titles(http.make_session(), CFG) == []
+
+
+@responses.activate
+def test_year_in_title_wins_over_upload_year():
+    search({"identifier": "cb", "title": "The Mystery Of Chess Boxing (1979)", "year": 1950, "subject": "crime"})
+    meta("cb", [{"name": "c.mp4", "size": "10"}])
+    assert archive_titles(http.make_session(), CFG) == []

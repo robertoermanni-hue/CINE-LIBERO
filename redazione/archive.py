@@ -13,14 +13,13 @@ from .subject import shorten
 SEARCH = "https://archive.org/advancedsearch.php"
 METADATA = "https://archive.org/metadata"
 DOWNLOAD = "https://archive.org/download"
-QUERY = ("collection:(feature_films OR film_noir) AND mediatype:movies AND "
+QUERY = ("collection:(feature_films OR film_noir) AND mediatype:movies AND year:[1890 TO 1963] AND "
          "subject:(crime OR drama OR noir OR documentary OR spy OR mystery OR detective)")
 PAGE_ROWS = 500
 MAX_BYTES = 4 * 1024 ** 3
 # Film USA fino al 1963: senza rinnovo del copyright sono di pubblico dominio.
-# Dopo, si accetta solo una licenza libera dichiarata.
+# Le licenze "libere" le dichiara chi carica, quindi non contano: anno certo o niente.
 FREE_UNTIL_YEAR = 1963
-FREE_LICENSES = ("publicdomain", "creativecommons")
 # parola nel soggetto IA -> categoria dell'app (usata solo se presente in generi.yaml)
 SUBJECT_MAP = {
     "noir": "Poliziesco", "crime": "Poliziesco", "detective": "Poliziesco", "gangster": "Poliziesco",
@@ -110,8 +109,9 @@ def _title(session, doc: dict, cfg: Config) -> Title | None:
         return None
     md = m.get("metadata", {})
     year = str(doc.get("year") or md.get("year") or md.get("date") or "")[:4]
-    licensed = any(k in _first(md.get("licenseurl")).lower() for k in FREE_LICENSES)
-    if not licensed and not (year.isdigit() and int(year) <= FREE_UNTIL_YEAR):
+    if in_title := re.search(r"\((1[89]\d\d|20\d\d)\)", _first(doc.get("title"))):
+        year = in_title[1]
+    if not (year.isdigit() and int(year) <= FREE_UNTIL_YEAR):
         return None
     lang = LANG.get(_first(md.get("language")).lower(), "")
     return Title(
