@@ -126,3 +126,19 @@ def test_unknown_provider_names_are_remembered():
     c = client()
     c.title("movie", 1, CFG)
     assert c.seen_providers == {"tmdb-999": "Cineteca Nuova"}
+
+
+@responses.activate
+def test_excluded_paid_provider_dropped():
+    cfg = Config(registi=[], generi=CFG.generi, piattaforme=CFG.piattaforme, escluse_tmdb=[119])
+    responses.get(f"{API}/movie/1", json=movie(providers={
+        "link": "l", "ads": [{"provider_id": 119, "provider_name": "Amazon Prime Video"}]}))
+    assert client().title("movie", 1, cfg) is None
+
+
+@responses.activate
+def test_discover_also_searches_italian_titles():
+    responses.get(f"{API}/discover/movie", json={"results": [{"id": 7}], "total_pages": 1})
+    responses.get(f"{API}/discover/movie", json={"results": [{"id": 9}], "total_pages": 1})
+    assert client().discover("movie", GenreRule([80], [], [])) == [7, 9]
+    assert "with_origin_country=IT" in responses.calls[1].request.url

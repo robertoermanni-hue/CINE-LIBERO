@@ -1,12 +1,19 @@
 # Tempi d'avvio STIMATI: da sostituire con le misure fatte sulla chiavetta (Task 0-C).
-# tmdb_provider_ids: da riempire con i valori reali (Task 3, step 6).
+# tmdb_provider_ids: codici reali letti dalla prima esecuzione (1 dicembre 2026).
 # android_package: DA VERIFICARE sulla chiavetta prima del piano 2.
 piattaforme:
-  raiplay:     {name: RaiPlay,           tmdb_provider_ids: [], start_s: 10, ads: breaks, login: true,  android_package: it.rainet.androidtv}
-  mediaset:    {name: Mediaset Infinity, tmdb_provider_ids: [], start_s: 12, ads: breaks, login: true,  android_package: it.mediaset.infinitytv}
-  la7:         {name: La7,               tmdb_provider_ids: [], start_s: 10, ads: breaks, login: false, android_package: it.la7.tv}
-  pluto:       {name: Pluto TV,          tmdb_provider_ids: [], start_s: 6,  ads: breaks, login: false, android_package: tv.pluto.android}
-  rakuten:     {name: Rakuten TV,        tmdb_provider_ids: [], start_s: 10, ads: short,  login: true,  android_package: tv.wuaki}
-  plex:        {name: Plex,              tmdb_provider_ids: [], start_s: 8,  ads: breaks, login: true,  android_package: com.plexapp.android}
-  youtube:     {name: YouTube,           tmdb_provider_ids: [], start_s: 5,  ads: short,  login: false, android_package: com.google.android.youtube.tv}
-  archive:     {name: Internet Archive,  tmdb_provider_ids: [], start_s: 2,  ads: none,   login: false, android_package: ""}
+  raiplay:   {name: RaiPlay,           tmdb_provider_ids: [222], start_s: 10, ads: breaks, login: true,  android_package: it.rainet.androidtv}
+  mediaset:  {name: Mediaset Infinity, tmdb_provider_ids: [359], start_s: 12, ads: breaks, login: true,  android_package: it.mediaset.infinitytv}
+  la7:       {name: La7,               tmdb_provider_ids: [],    start_s: 10, ads: breaks, login: false, android_package: it.la7.tv}
+  pluto:     {name: Pluto TV,          tmdb_provider_ids: [300], start_s: 6,  ads: breaks, login: false, android_package: tv.pluto.android}
+  rakuten:   {name: Rakuten TV,        tmdb_provider_ids: [35],  start_s: 10, ads: short,  login: true,  android_package: tv.wuaki}
+  plex:      {name: Plex,              tmdb_provider_ids: [538], start_s: 8,  ads: breaks, login: true,  android_package: com.plexapp.android}
+  serially:  {name: Serially,          tmdb_provider_ids: [696], start_s: 10, ads: breaks, login: true,  android_package: ""}
+  arte:      {name: Arte,              tmdb_provider_ids: [234], start_s: 6,  ads: none,   login: false, android_package: tv.arte.plus7}
+  chili:     {name: CHILI,             tmdb_provider_ids: [40],  start_s: 10, ads: breaks, login: true,  android_package: ""}
+  youtube:   {name: YouTube,           tmdb_provider_ids: [],    start_s: 5,  ads: short,  login: false, android_package: com.google.android.youtube.tv}
+  archive:   {name: Internet Archive,  tmdb_provider_ids: [],    start_s: 2,  ads: none,   login: false, android_package: ""}
+
+# Servizi che TMDB segna come "con pubblicità" ma che richiedono un abbonamento: esclusi.
+# 119 Amazon Prime Video · 350 Apple TV · 39 Now TV · 1715 Shahid VIP · 315 Hoichoi · 546 WOW Presents Plus
+escluse_tmdb: [119, 350, 39, 1715, 315, 546]

@@ -68,3 +68,25 @@ def test_filename_with_spaces_is_url_quoted():
     meta("d", [{"name": "Il mio film (1950).mp4", "size": "10"}])
     [t] = archive_titles(http.make_session(), CFG)
     assert t.sources[0].url == "https://archive.org/download/d/Il%20mio%20film%20%281950%29.mp4"
+
+
+@responses.activate
+def test_recent_film_without_free_license_skipped():
+    search({"identifier": "blue", "title": "Blue Ruin", "year": 2013, "subject": "crime"})
+    meta("blue", [{"name": "b.mp4", "size": "10"}])
+    assert archive_titles(http.make_session(), CFG) == []
+
+
+@responses.activate
+def test_recent_film_with_public_domain_license_kept():
+    search({"identifier": "pd", "title": "PD", "year": 1990, "subject": "documentary crime"})
+    meta("pd", [{"name": "p.mp4", "size": "10"}],
+         licenseurl="http://creativecommons.org/publicdomain/mark/1.0/")
+    assert len(archive_titles(http.make_session(), CFG)) == 1
+
+
+@responses.activate
+def test_film_up_to_1963_kept_without_license():
+    search({"identifier": "old", "title": "Old", "year": 1963, "subject": "crime"})
+    meta("old", [{"name": "o.mp4", "size": "10"}])
+    assert len(archive_titles(http.make_session(), CFG)) == 1

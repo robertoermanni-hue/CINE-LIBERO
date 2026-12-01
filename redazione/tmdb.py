@@ -49,6 +49,7 @@ class Tmdb:
         kw_ids = [k for k in (self._keyword_id(n) for n in rule.keywords) if k is not None]
         if kw_ids:
             queries.append({"with_keywords": "|".join(map(str, kw_ids))})
+        queries += [{**q, "with_origin_country": REGION} for q in queries]  # più cinema italiano
         ids: list[int] = []
         for q in queries:
             page, total = 1, 1
@@ -120,6 +121,8 @@ class Tmdb:
         seen: set[str] = set()
         for mtype in FREE_TYPES:
             for prov in it.get(mtype, []):
+                if prov["provider_id"] in cfg.escluse_tmdb:
+                    continue
                 if prov["provider_id"] in by_id:
                     key, p = by_id[prov["provider_id"]]
                     info = {"start_s": p.start_s, "ads": p.ads, "login": p.login}

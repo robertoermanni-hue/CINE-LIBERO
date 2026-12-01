@@ -29,6 +29,7 @@ class Config:
     registi: list[str]
     generi: dict[str, GenreRule]
     piattaforme: dict[str, PlatformInfo]
+    escluse_tmdb: list[int] = field(default_factory=list)  # servizi a pagamento da ignorare
 
 
 def _read(path: Path) -> dict:
@@ -41,6 +42,7 @@ def load_config(path: Path) -> Config:
     registi = _read(path / "registi.yaml").get("registi") or []
     generi = {name: GenreRule(**(rule or {}))
               for name, rule in (_read(path / "generi.yaml").get("generi") or {}).items()}
-    piattaforme = {key: PlatformInfo(**info)
-                   for key, info in (_read(path / "piattaforme.yaml").get("piattaforme") or {}).items()}
-    return Config(registi=[str(r) for r in registi], generi=generi, piattaforme=piattaforme)
+    pdata = _read(path / "piattaforme.yaml")
+    piattaforme = {key: PlatformInfo(**info) for key, info in (pdata.get("piattaforme") or {}).items()}
+    return Config(registi=[str(r) for r in registi], generi=generi, piattaforme=piattaforme,
+                  escluse_tmdb=[int(i) for i in pdata.get("escluse_tmdb") or []])

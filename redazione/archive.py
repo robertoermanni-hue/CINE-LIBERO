@@ -17,6 +17,10 @@ QUERY = ("collection:(feature_films OR film_noir) AND mediatype:movies AND "
          "subject:(crime OR drama OR noir OR documentary OR spy OR mystery OR detective)")
 PAGE_ROWS = 500
 MAX_BYTES = 4 * 1024 ** 3
+# Film USA fino al 1963: senza rinnovo del copyright sono di pubblico dominio.
+# Dopo, si accetta solo una licenza libera dichiarata.
+FREE_UNTIL_YEAR = 1963
+FREE_LICENSES = ("publicdomain", "creativecommons")
 # parola nel soggetto IA -> categoria dell'app (usata solo se presente in generi.yaml)
 SUBJECT_MAP = {
     "noir": "Poliziesco", "crime": "Poliziesco", "detective": "Poliziesco", "gangster": "Poliziesco",
@@ -106,6 +110,9 @@ def _title(session, doc: dict, cfg: Config) -> Title | None:
         return None
     md = m.get("metadata", {})
     year = str(doc.get("year") or md.get("year") or md.get("date") or "")[:4]
+    licensed = any(k in _first(md.get("licenseurl")).lower() for k in FREE_LICENSES)
+    if not licensed and not (year.isdigit() and int(year) <= FREE_UNTIL_YEAR):
+        return None
     lang = LANG.get(_first(md.get("language")).lower(), "")
     return Title(
         id=f"ia:{ident}", kind="movie", title=_first(doc.get("title")) or ident,
