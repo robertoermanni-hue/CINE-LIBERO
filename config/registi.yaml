@@ -1,6 +1,11 @@
 # Registi preferiti: i loro film entrano nel catalogo (se gratuiti) qualunque sia il genere
 # e salgono in cima alle liste. Uno per riga, nome come su TMDB.
 registi:
+  # Italia
+  - Pier Paolo Pasolini
+  - Luchino Visconti
+  - Dino Risi
+  - Marco Risi
   # Nord America
   - Jim Jarmusch
   - Sean Baker
