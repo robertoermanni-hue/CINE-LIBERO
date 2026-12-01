@@ -1,0 +1,46 @@
+"""Lettura dei file YAML in config/."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+
+@dataclass
+class GenreRule:
+    tmdb_movie_genres: list[int] = field(default_factory=list)
+    tmdb_tv_genres: list[int] = field(default_factory=list)
+    keywords: list[str] = field(default_factory=list)
+
+
+@dataclass
+class PlatformInfo:
+    name: str
+    tmdb_provider_ids: list[int]
+    start_s: int
+    ads: str
+    login: bool
+    android_package: str
+
+
+@dataclass
+class Config:
+    registi: list[str]
+    generi: dict[str, GenreRule]
+    piattaforme: dict[str, PlatformInfo]
+
+
+def _read(path: Path) -> dict:
+    with open(path, encoding="utf-8") as f:
+        return yaml.safe_load(f) or {}
+
+
+def load_config(path: Path) -> Config:
+    path = Path(path)
+    registi = _read(path / "registi.yaml").get("registi") or []
+    generi = {name: GenreRule(**(rule or {}))
+              for name, rule in (_read(path / "generi.yaml").get("generi") or {}).items()}
+    piattaforme = {key: PlatformInfo(**info)
+                   for key, info in (_read(path / "piattaforme.yaml").get("piattaforme") or {}).items()}
+    return Config(registi=[str(r) for r in registi], generi=generi, piattaforme=piattaforme)

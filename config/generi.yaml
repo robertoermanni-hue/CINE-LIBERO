@@ -1,0 +1,26 @@
+# Categorie dell'app -> generi TMDB (id numerici) e parole chiave TMDB (nomi, risolti al volo).
+generi:
+  Drammatico:
+    tmdb_movie_genres: [18]
+    tmdb_tv_genres: [18]
+    keywords: []
+  Poliziesco:
+    tmdb_movie_genres: [80]
+    tmdb_tv_genres: [80]
+    keywords: []
+  Inchiesta:
+    tmdb_movie_genres: []
+    tmdb_tv_genres: []
+    keywords: ["investigative journalism", "political corruption", "journalism"]
+  Spy story:
+    tmdb_movie_genres: []
+    tmdb_tv_genres: []
+    keywords: ["spy", "espionage"]
+  Mistero:
+    tmdb_movie_genres: [9648]
+    tmdb_tv_genres: [9648]
+    keywords: []
+  Documentario:
+    tmdb_movie_genres: [99]
+    tmdb_tv_genres: [99]
+    keywords: []

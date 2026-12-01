@@ -1,0 +1,51 @@
+"""Strutture dati del catalogo: il contratto con l'app Android."""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+
+ATTRIBUTION = "Dati: TMDB. Disponibilità: JustWatch."
+CATALOG_VERSION = 1
+
+
+@dataclass
+class Source:
+    platform: str
+    family: str  # "direct" (Guarda subito) | "platform"
+    url: str
+    start_s: int
+    ads: str  # "none" | "short" | "breaks"
+    login: bool
+    lang: str
+    subs: list[str]
+    downloadable: bool
+    query: str | None = None
+
+
+@dataclass
+class Title:
+    id: str
+    kind: str  # "movie" | "tv"
+    title: str
+    year: int | None
+    directors: list[str]
+    countries: list[str]
+    runtime_min: int | None
+    genres: list[str]
+    subject: str
+    subject_source: str  # "tmdb-it" | "tmdb-en" | "archive"
+    favorite: bool = False
+    sources: list[Source] = field(default_factory=list)
+
+
+@dataclass
+class Catalog:
+    titles: list[Title]
+    generated_at: str
+
+    def to_dict(self) -> dict:
+        return {
+            "version": CATALOG_VERSION,
+            "generated_at": self.generated_at,
+            "attribution": ATTRIBUTION,
+            "titles": [asdict(t) for t in self.titles],
+        }

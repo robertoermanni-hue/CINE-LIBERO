@@ -1,0 +1,12 @@
+# Tempi d'avvio STIMATI: da sostituire con le misure fatte sulla chiavetta (Task 0-C).
+# tmdb_provider_ids: da riempire con i valori reali (Task 3, step 6).
+# android_package: DA VERIFICARE sulla chiavetta prima del piano 2.
+piattaforme:
+  raiplay:     {name: RaiPlay,           tmdb_provider_ids: [], start_s: 10, ads: breaks, login: true,  android_package: it.rainet.androidtv}
+  mediaset:    {name: Mediaset Infinity, tmdb_provider_ids: [], start_s: 12, ads: breaks, login: true,  android_package: it.mediaset.infinitytv}
+  la7:         {name: La7,               tmdb_provider_ids: [], start_s: 10, ads: breaks, login: false, android_package: it.la7.tv}
+  pluto:       {name: Pluto TV,          tmdb_provider_ids: [], start_s: 6,  ads: breaks, login: false, android_package: tv.pluto.android}
+  rakuten:     {name: Rakuten TV,        tmdb_provider_ids: [], start_s: 10, ads: short,  login: true,  android_package: tv.wuaki}
+  plex:        {name: Plex,              tmdb_provider_ids: [], start_s: 8,  ads: breaks, login: true,  android_package: com.plexapp.android}
+  youtube:     {name: YouTube,           tmdb_provider_ids: [], start_s: 5,  ads: short,  login: false, android_package: com.google.android.youtube.tv}
+  archive:     {name: Internet Archive,  tmdb_provider_ids: [], start_s: 2,  ads: none,   login: false, android_package: ""}

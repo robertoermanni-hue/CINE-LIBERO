@@ -1,0 +1,5 @@
+# Registi preferiti: salgono in cima in ogni lista.
+# Uno per riga, con il nome come compare su TMDB. Esempio:
+#   - Elio Petri
+#   - Francesco Rosi
+registi: []
