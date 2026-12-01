@@ -51,13 +51,21 @@ def merge(titles: list[Title], registi: list[str]) -> list[Title]:
     ordered = sorted(titles, key=lambda t: not t.id.startswith("tmdb:"))
     out: list[Title] = []
     by_id: dict[str, Title] = {}
+    by_key: dict[str, list[Title]] = {}  # titolo normalizzato -> schede già tenute
     for t in ordered:
-        target = by_id.get(t.id) or next((o for o in out if _same(o, t)), None)
+        keys = _keys(t)
+        target = by_id.get(t.id) or next(
+            (o for k in keys for o in by_key.get(k, []) if _same(o, t)), None)
         if target:
             _absorb(target, t)
+            for k in keys:
+                if target not in by_key.setdefault(k, []):
+                    by_key[k].append(target)
         else:
             out.append(t)
             by_id[t.id] = t
+            for k in keys:
+                by_key.setdefault(k, []).append(t)
     fav = {normalize(r) for r in registi}
     for t in out:
         t.favorite = any(normalize(d) in fav for d in t.directors)

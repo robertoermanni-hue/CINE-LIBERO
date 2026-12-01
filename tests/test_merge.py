@@ -56,3 +56,11 @@ def test_archive_subject_used_when_tmdb_subject_empty():
     [m] = merge([tm, ia], [])
     assert m.subject == "Un pianista in autostop."
     assert m.subject_source == "archive"
+
+
+def test_merge_of_4000_titles_is_fast():
+    import time
+    many = [t(f"tmdb:movie:{i}", f"Film numero {i}", 1950 + i % 50, [src("raiplay", 10)]) for i in range(4000)]
+    start = time.monotonic()
+    assert len(merge(many, [])) == 4000
+    assert time.monotonic() - start < 2
