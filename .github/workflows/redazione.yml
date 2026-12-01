@@ -1,0 +1,51 @@
+name: Redazione notturna
+
+on:
+  schedule:
+    - cron: "17 2 * * *"   # 03:17 ora italiana d'inverno (04:17 d'estate)
+  workflow_dispatch: {}     # per lanciarla a mano dalla scheda Actions
+
+permissions:
+  contents: write
+
+concurrency:
+  group: redazione
+  cancel-in-progress: false
+
+jobs:
+  catalogo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Dipendenze
+        run: pip install -r requirements.txt
+
+      - name: Test
+        run: pytest -q
+
+      - name: Catalogo di ieri (se c'è)
+        run: |
+          mkdir -p dist
+          gh release download catalogo -p catalogo.json.gz -O dist/precedente.json.gz || echo "Nessun catalogo precedente"
+
+      - name: Costruisci il catalogo
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+        run: |
+          if [ -f dist/precedente.json.gz ]; then PREV="--previous dist/precedente.json.gz"; else PREV=""; fi
+          python -m redazione.build --config config --out dist/catalogo.json.gz $PREV
+
+      - name: Pubblica
+        run: |
+          gh release view catalogo >/dev/null 2>&1 || \
+            gh release create catalogo --title "Catalogo CineLibero" --notes "Aggiornato ogni notte dalla redazione."
+          gh release upload catalogo dist/catalogo.json.gz --clobber
