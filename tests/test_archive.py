@@ -104,3 +104,24 @@ def test_year_in_title_wins_over_upload_year():
     search({"identifier": "cb", "title": "The Mystery Of Chess Boxing (1979)", "year": 1950, "subject": "crime"})
     meta("cb", [{"name": "c.mp4", "size": "10"}])
     assert archive_titles(http.make_session(), CFG) == []
+
+
+@responses.activate
+def test_foreign_language_film_after_1930_skipped():
+    search({"identifier": "ratas", "title": "Las Ratas (1963)", "year": 1963, "subject": "drama"})
+    meta("ratas", [{"name": "r.mp4", "size": "10"}], language="spa")
+    assert archive_titles(http.make_session(), CFG) == []
+
+
+@responses.activate
+def test_foreign_language_film_up_to_1930_kept():
+    search({"identifier": "m", "title": "M", "year": 1930, "subject": "crime"})
+    meta("m", [{"name": "m.mp4", "size": "10"}], language="ger")
+    assert len(archive_titles(http.make_session(), CFG)) == 1
+
+
+@responses.activate
+def test_unmapped_foreign_language_counts_as_foreign():
+    search({"identifier": "pt", "title": "Filme", "year": 1950, "subject": "drama"})
+    meta("pt", [{"name": "p.mp4", "size": "10"}], language="Portuguese")
+    assert archive_titles(http.make_session(), CFG) == []

@@ -20,6 +20,8 @@ MAX_BYTES = 4 * 1024 ** 3
 # Film USA fino al 1963: senza rinnovo del copyright sono di pubblico dominio.
 # Le licenze "libere" le dichiara chi carica, quindi non contano: anno certo o niente.
 FREE_UNTIL_YEAR = 1963
+# Film non in inglese: diritti ripristinati negli USA nel 1996, liberi solo fino al 1930.
+FOREIGN_FREE_UNTIL_YEAR = 1930
 # parola nel soggetto IA -> categoria dell'app (usata solo se presente in generi.yaml)
 SUBJECT_MAP = {
     "noir": "Poliziesco", "crime": "Poliziesco", "detective": "Poliziesco", "gangster": "Poliziesco",
@@ -111,9 +113,12 @@ def _title(session, doc: dict, cfg: Config) -> Title | None:
     year = str(doc.get("year") or md.get("year") or md.get("date") or "")[:4]
     if in_title := re.search(r"\((1[89]\d\d|20\d\d)\)", _first(doc.get("title"))):
         year = in_title[1]
-    if not (year.isdigit() and int(year) <= FREE_UNTIL_YEAR):
+    raw_lang = _first(md.get("language")).lower()
+    lang = LANG.get(raw_lang, "")
+    english = raw_lang == "" or lang == "en"
+    limit = FREE_UNTIL_YEAR if english else FOREIGN_FREE_UNTIL_YEAR
+    if not (year.isdigit() and int(year) <= limit):
         return None
-    lang = LANG.get(_first(md.get("language")).lower(), "")
     return Title(
         id=f"ia:{ident}", kind="movie", title=_first(doc.get("title")) or ident,
         year=int(year) if year.isdigit() else None,
