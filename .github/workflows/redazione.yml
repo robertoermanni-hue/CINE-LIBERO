@@ -40,6 +40,7 @@ jobs:
       - name: Costruisci il catalogo
         env:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: |
           if [ -f dist/precedente.json.gz ]; then PREV="--previous dist/precedente.json.gz"; else PREV=""; fi
           python -m redazione.build --config config --out dist/catalogo.json.gz --archive-max 1000 $PREV

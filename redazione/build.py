@@ -20,6 +20,7 @@ from .linkcheck import drop_dead_direct_links
 from .merge import merge
 from .models import Catalog, Title
 from .tmdb import Tmdb
+from .youtube import collection_youtube_titles
 
 MIN_RATIO = 0.5  # sotto metà dei titoli di ieri non si pubblica
 DETAIL_WORKERS = 8  # richieste TMDB in parallelo (ben sotto il limite di TMDB)
@@ -39,7 +40,24 @@ def collect_tmdb(tmdb, cfg: Config, workers: int = DETAIL_WORKERS) -> list[Title
                 add(kind, tmdb.discover(kind, rule))
             except Exception as e:
                 log.warning("Ricerca TMDB %s/%s fallita: %s", label, kind, e)
+    for c in cfg.collezioni.values():
+        for kind in ("movie", "tv"):
+            try:
+                add(kind, tmdb.discover_collection(kind, c))
+            except Exception as e:
+                log.warning("Collezione %s/%s: ricerca fallita: %s", c.name, kind, e)
+        for name in c.da_tenere_docchio:
+            try:
+                tv_id = tmdb.search_tv(name)
+            except Exception as e:
+                log.warning("Titolo da tenere d'occhio %s: %s", name, e)
+                continue
+            if tv_id:
+                add("tv", [tv_id])
+            else:
+                log.warning("Titolo da tenere d'occhio non trovato su TMDB: %s", name)
     people = [(n, tmdb.director_titles) for n in cfg.registi]
+    people += [(n, tmdb.director_titles) for c in cfg.collezioni.values() for n in c.persone]
     people += [(n, tmdb.actor_titles) for n in dict.fromkeys([*cfg.prioritari, *cfg.attori])]
     for name, fetch in people:
         try:
@@ -71,7 +89,8 @@ def _previous_count(path: Path | None) -> int:
         return 0
 
 
-def run(config_dir: Path, out: Path, previous: Path | None, *, tmdb, archive_fn, check_fn) -> int:
+def run(config_dir: Path, out: Path, previous: Path | None, *, tmdb, archive_fn, check_fn,
+        youtube_fn=lambda cfg: []) -> int:
     started = time.monotonic()
     cfg = load_config(config_dir)
     titles = collect_tmdb(tmdb, cfg)
@@ -79,6 +98,10 @@ def run(config_dir: Path, out: Path, previous: Path | None, *, tmdb, archive_fn,
         titles += archive_fn(cfg)
     except Exception as e:
         log.warning("Internet Archive non disponibile: %s", e)
+    try:
+        titles += youtube_fn(cfg)
+    except Exception as e:
+        log.warning("YouTube non disponibile: %s", e)
     titles = check_fn(merge(titles, cfg.registi, cfg.attori, cfg.prioritari))
 
     prev = _previous_count(previous)
@@ -89,7 +112,7 @@ def run(config_dir: Path, out: Path, previous: Path | None, *, tmdb, archive_fn,
     platforms = {k: {"name": p.name, "android_package": p.android_package} for k, p in cfg.piattaforme.items()}
     for key, name in getattr(tmdb, "seen_providers", {}).items():
         platforms.setdefault(key, {"name": name, "android_package": ""})
-    catalog = Catalog(titles=titles, platforms=platforms,
+    catalog = Catalog(titles=titles, platforms=platforms, collections=list(cfg.collezioni),
                       generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -101,6 +124,8 @@ def run(config_dir: Path, out: Path, previous: Path | None, *, tmdb, archive_fn,
     per_platform = Counter(s.platform for t in titles for s in t.sources)
     print(f"Titoli: {len(titles)} (ieri {prev}) · preferiti: {sum(t.favorite for t in titles)}"
           f" · prioritari: {sum(t.priority == 2 for t in titles)}")
+    for name in cfg.collezioni:
+        print(f"  [sezione] {name}: {sum(name in t.collections for t in titles)}")
     for k, n in per_platform.most_common():
         print(f"  {platforms.get(k, {}).get('name', k)}: {n}")
     print(f"Durata: {time.monotonic() - started:.0f} s · file: {out} ({out.stat().st_size // 1024} KB)")
@@ -122,7 +147,8 @@ def main(argv: list[str] | None = None) -> int:
     session = make_session()
     return run(args.config, args.out, args.previous, tmdb=Tmdb(token, session),
                archive_fn=lambda cfg: archive_titles(session, cfg, args.archive_max),
-               check_fn=lambda titles: drop_dead_direct_links(titles, session))
+               check_fn=lambda titles: drop_dead_direct_links(titles, session),
+               youtube_fn=lambda cfg: collection_youtube_titles(session, os.environ.get("YOUTUBE_API_KEY"), cfg))
 
 
 if __name__ == "__main__":

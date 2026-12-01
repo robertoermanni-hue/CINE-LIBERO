@@ -21,6 +21,12 @@ class FakeTmdb:
     def director_titles(self, name):
         return []
 
+    def discover_collection(self, kind, c):
+        return [700] if kind == "movie" else []
+
+    def search_tv(self, name):
+        return 800 if name == "Lady Oscar" else None
+
     def actor_titles(self, name):
         return [500] if name == "Gian Maria Volonté" else []
 
@@ -42,10 +48,11 @@ def write_config(d):
     return d
 
 
-def go(tmp_path, tmdb, archive=(), previous=None):
+def go(tmp_path, tmdb, archive=(), previous=None, youtube=()):
     out = tmp_path / "dist" / "catalogo.json.gz"
     code = run(write_config(tmp_path), out, previous, tmdb=tmdb,
-               archive_fn=lambda cfg: list(archive), check_fn=lambda titles: titles)
+               archive_fn=lambda cfg: list(archive), check_fn=lambda titles: titles,
+               youtube_fn=lambda cfg: list(youtube))
     return code, out
 
 
@@ -95,3 +102,25 @@ def test_priority_actor_film_collected_and_first(tmp_path):
     titles = read(out)["titles"]
     assert code == 0 and titles[0]["id"] == "tmdb:movie:500"
     assert titles[0]["priority"] == 2 and titles[0]["cast"] == ["Gian Maria Volonté"]
+
+
+def test_collections_collected_and_listed(tmp_path):
+    (tmp_path / "collezioni.yaml").write_text(
+        "collezioni:\n  Studio Ghibli:\n    tmdb_companies: [10342]\n"
+        "  Anime classici:\n    da_tenere_docchio: [Lady Oscar, Goldrake]\n", encoding="utf-8")
+    yt = title("yt:PL1", "youtube")
+    yt.collections = ["Anime classici"]
+    code, out = go(tmp_path, FakeTmdb([1]), youtube=[yt])
+    cat = read(out)
+    ids = {t["id"] for t in cat["titles"]}
+    assert code == 0 and cat["collections"] == ["Studio Ghibli", "Anime classici"]
+    assert {"tmdb:movie:700", "tmdb:tv:800", "yt:PL1"} <= ids
+
+
+def test_youtube_failure_does_not_stop_build(tmp_path):
+    out = tmp_path / "dist" / "catalogo.json.gz"
+    def boom(cfg):
+        raise RuntimeError("quota finita")
+    code = run(write_config(tmp_path), out, None, tmdb=FakeTmdb([1]), archive_fn=lambda cfg: [],
+               check_fn=lambda t: t, youtube_fn=boom)
+    assert code == 0 and len(read(out)["titles"]) == 1

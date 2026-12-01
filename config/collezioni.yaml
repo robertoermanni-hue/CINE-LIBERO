@@ -1,0 +1,36 @@
+# Sezioni tematiche dell'app. Un titolo entra solo se è gratuito e legale (stesse regole del resto).
+collezioni:
+  Studio Ghibli:
+    tmdb_companies: [10342]          # Studio Ghibli su TMDB
+    persone:                          # registi passati dallo studio (anche fuori Ghibli)
+      - Hayao Miyazaki
+      - Isao Takahata
+      - Gorō Miyazaki
+      - Hiromasa Yonebayashi
+      - Yoshifumi Kondō
+      - Hiroyuki Morita
+      - Tomomi Mochizuki
+      - Michaël Dudok de Wit
+  Anime classici:
+    generi_tmdb: [16]                # animazione
+    paese_origine: JP
+    anno_max: 1995
+    includi_sempre: [Gundam]         # tutte le serie Gundam, di qualunque anno
+    da_tenere_docchio:               # controllati ogni notte: compaiono se diventano gratuiti
+      - UFO Robot Grendizer          # Goldrake
+      - Steel Jeeg                   # Jeeg robot d'acciaio
+      - Mazinger Z
+      - Great Mazinger
+      - Judo Boy
+      - Candy Candy
+      - The Rose of Versailles       # Lady Oscar
+      - Mobile Suit Gundam
+      - Mobile Suit Zeta Gundam
+      - Mobile Suit Gundam ZZ
+      - Mobile Suit Gundam Wing
+      - Mobile Suit Gundam SEED
+      - Mobile Suit Gundam 00
+      - "Mobile Suit Gundam: Iron-Blooded Orphans"
+      - "Mobile Suit Gundam: The Witch from Mercury"
+    youtube_canali:
+      - "@GUNDAMINFO"                # canale ufficiale Sunrise/Bandai Namco (sottotitoli italiani su varie serie)
