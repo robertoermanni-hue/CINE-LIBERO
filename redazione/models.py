@@ -37,6 +37,8 @@ class Title:
     original_title: str | None = None
     cast: list[str] = field(default_factory=list)  # primi attori in ordine di cartellone
     priority: int = 0  # 2 = persona prioritaria, 1 = preferita, 0 = nessuna
+    collections: list[str] = field(default_factory=list)
+    episodes: dict | None = None  # serie: {"from": 1, "to": N, "total": T | None}
     sources: list[Source] = field(default_factory=list)
 
 
@@ -45,6 +47,7 @@ class Catalog:
     titles: list[Title]
     generated_at: str
     platforms: dict[str, dict] = field(default_factory=dict)  # chiave -> {name, android_package}
+    collections: list[str] = field(default_factory=list)  # sezioni tematiche, in ordine
 
     def to_dict(self) -> dict:
         return {
@@ -52,5 +55,6 @@ class Catalog:
             "generated_at": self.generated_at,
             "attribution": ATTRIBUTION,
             "platforms": self.platforms,
+            "collections": self.collections,
             "titles": [asdict(t) for t in self.titles],
         }

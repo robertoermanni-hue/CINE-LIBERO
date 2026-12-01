@@ -40,3 +40,26 @@ def test_attori_file_optional(tmp_path):
         (tmp_path / f).write_text(body, encoding="utf-8")
     cfg = load_config(tmp_path)
     assert cfg.attori == [] and cfg.prioritari == []
+
+
+def _base(tmp_path):
+    for f, body in [("registi.yaml", "registi: []\n"), ("generi.yaml", "generi: {}\n"),
+                    ("piattaforme.yaml", "piattaforme: {}\n")]:
+        (tmp_path / f).write_text(body, encoding="utf-8")
+
+
+def test_load_collezioni(tmp_path):
+    _base(tmp_path)
+    (tmp_path / "collezioni.yaml").write_text(
+        "collezioni:\n  Studio Ghibli:\n    tmdb_companies: [10342]\n    persone: [Hayao Miyazaki]\n"
+        "  Anime classici:\n    generi_tmdb: [16]\n    paese_origine: JP\n    anno_max: 1995\n"
+        "    includi_sempre: [Gundam]\n    youtube_canali: ['@GundamInfo']\n", encoding="utf-8")
+    c = load_config(tmp_path).collezioni
+    assert list(c) == ["Studio Ghibli", "Anime classici"]
+    assert c["Studio Ghibli"].tmdb_companies == [10342] and c["Studio Ghibli"].anno_max is None
+    assert c["Anime classici"].paese_origine == "JP" and c["Anime classici"].youtube_canali == ["@GundamInfo"]
+
+
+def test_collezioni_file_optional(tmp_path):
+    _base(tmp_path)
+    assert load_config(tmp_path).collezioni == {}

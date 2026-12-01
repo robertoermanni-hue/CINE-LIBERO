@@ -25,3 +25,13 @@ def test_title_default_sources_not_shared():
               genres=[], subject="", subject_source="tmdb-it")
     a.sources.append("x")
     assert b.sources == []
+
+
+def test_catalog_lists_collections_and_title_fields():
+    t = _title()
+    t.collections = ["Studio Ghibli"]
+    t.episodes = {"from": 1, "to": 12, "total": 43}
+    d = Catalog(titles=[t], generated_at="x", collections=["Studio Ghibli", "Anime classici"]).to_dict()
+    assert d["collections"] == ["Studio Ghibli", "Anime classici"]
+    assert d["titles"][0]["collections"] == ["Studio Ghibli"]
+    assert d["titles"][0]["episodes"] == {"from": 1, "to": 12, "total": 43}

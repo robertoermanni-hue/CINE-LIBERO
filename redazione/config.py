@@ -25,6 +25,19 @@ class PlatformInfo:
 
 
 @dataclass
+class Collection:
+    name: str
+    tmdb_companies: list[int] = field(default_factory=list)
+    persone: list[str] = field(default_factory=list)
+    generi_tmdb: list[int] = field(default_factory=list)
+    paese_origine: str | None = None
+    anno_max: int | None = None
+    includi_sempre: list[str] = field(default_factory=list)  # parole nel titolo
+    da_tenere_docchio: list[str] = field(default_factory=list)  # titoli TMDB da cercare ogni notte
+    youtube_canali: list[str] = field(default_factory=list)  # handle di canali ufficiali
+
+
+@dataclass
 class Config:
     registi: list[str]
     generi: dict[str, GenreRule]
@@ -32,6 +45,7 @@ class Config:
     escluse_tmdb: list[int] = field(default_factory=list)  # servizi a pagamento da ignorare
     attori: list[str] = field(default_factory=list)
     prioritari: list[str] = field(default_factory=list)  # attori/registi "primi fra tutti"
+    collezioni: dict[str, Collection] = field(default_factory=dict)
 
 
 def _read(path: Path) -> dict:
@@ -42,6 +56,8 @@ def _read(path: Path) -> dict:
 def load_config(path: Path) -> Config:
     path = Path(path)
     adata = _read(path / "attori.yaml") if (path / "attori.yaml").exists() else {}
+    cdata = _read(path / "collezioni.yaml") if (path / "collezioni.yaml").exists() else {}
+    collezioni = {name: Collection(name=name, **(c or {})) for name, c in (cdata.get("collezioni") or {}).items()}
     registi = _read(path / "registi.yaml").get("registi") or []
     generi = {name: GenreRule(**(rule or {}))
               for name, rule in (_read(path / "generi.yaml").get("generi") or {}).items()}
@@ -50,4 +66,5 @@ def load_config(path: Path) -> Config:
     return Config(registi=[str(r) for r in registi], generi=generi, piattaforme=piattaforme,
                   escluse_tmdb=[int(i) for i in pdata.get("escluse_tmdb") or []],
                   attori=[str(a) for a in adata.get("attori") or []],
-                  prioritari=[str(a) for a in adata.get("prioritari") or []])
+                  prioritari=[str(a) for a in adata.get("prioritari") or []],
+                  collezioni=collezioni)
