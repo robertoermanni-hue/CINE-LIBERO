@@ -158,3 +158,47 @@ def test_actor_titles_from_cast_credits():
     responses.get(f"{API}/person/6/movie_credits", json={"cast": [{"id": 11}, {"id": 12}, {"id": 11}],
                                                          "crew": [{"id": 99, "job": "Director"}]})
     assert client().actor_titles("Gian Maria Volonté") == [11, 12]
+
+
+GHIBLI_CFG = Config(registi=[], generi=CFG.generi, piattaforme=CFG.piattaforme, collezioni={
+    "Studio Ghibli": __import__("redazione.config", fromlist=["Collection"]).Collection(
+        name="Studio Ghibli", tmdb_companies=[10342])})
+
+
+@responses.activate
+def test_title_assigned_to_collection_by_studio():
+    mv = movie()
+    mv["production_companies"] = [{"id": 10342, "name": "Studio Ghibli"}]
+    responses.get(f"{API}/movie/1", json=mv)
+    assert client().title("movie", 1, GHIBLI_CFG).collections == ["Studio Ghibli"]
+
+
+@responses.activate
+def test_tv_title_has_episode_count():
+    tv = movie()
+    tv.pop("title"); tv["name"] = "Lady Oscar"; tv["first_air_date"] = "1979-10-10"
+    tv["number_of_episodes"] = 40; tv["origin_country"] = ["JP"]
+    responses.get(f"{API}/tv/1", json=tv)
+    assert client().title("tv", 1, CFG).episodes == {"from": 1, "to": 40, "total": 40}
+
+
+@responses.activate
+def test_discover_collection_by_company_and_by_genre_country_year():
+    from redazione.config import Collection
+    responses.get(f"{API}/discover/tv", json={"results": [{"id": 3}], "total_pages": 1})
+    c = Collection(name="A", tmdb_companies=[10342], generi_tmdb=[16], paese_origine="JP", anno_max=1995)
+    assert client().discover_collection("tv", c) == [3]
+    urls = [call.request.url for call in responses.calls]
+    assert any("with_companies=10342" in u for u in urls)
+    assert any("with_genres=16" in u and "with_origin_country=JP" in u and "first_air_date.lte=1995-12-31" in u
+               for u in urls)
+    assert all("with_watch_monetization_types=free%7Cads" in u for u in urls)
+
+
+@responses.activate
+def test_search_tv_returns_first_id_or_none():
+    responses.get(f"{API}/search/tv", json={"results": [{"id": 77}]})
+    responses.get(f"{API}/search/tv", json={"results": []})
+    c = client()
+    assert c.search_tv("UFO Robot Goldrake") == 77
+    assert c.search_tv("Inesistente") is None

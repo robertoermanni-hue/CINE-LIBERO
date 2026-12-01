@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import logging
 
-from .config import Config, GenreRule
+from .collections import matches
+from .config import Collection, Config, GenreRule
 from .http import get_json
 from .models import Source, Title
 from .subject import shorten
@@ -51,6 +52,9 @@ class Tmdb:
         if kw_ids:
             queries.append({"with_keywords": "|".join(map(str, kw_ids))})
         queries += [{**q, "with_origin_country": REGION} for q in queries]  # più cinema italiano
+        return self._discover_pages(kind, queries)
+
+    def _discover_pages(self, kind: str, queries: list[dict]) -> list[int]:
         ids: list[int] = []
         for q in queries:
             page, total = 1, 1
@@ -74,6 +78,24 @@ class Tmdb:
     @staticmethod
     def _unique(ids) -> list[int]:
         return list(dict.fromkeys(ids))
+
+    def discover_collection(self, kind: str, c: Collection) -> list[int]:
+        date_field = "primary_release_date.lte" if kind == "movie" else "first_air_date.lte"
+        queries = []
+        if c.tmdb_companies:
+            queries.append({"with_companies": "|".join(map(str, c.tmdb_companies))})
+        if c.generi_tmdb:
+            q = {"with_genres": "|".join(map(str, c.generi_tmdb))}
+            if c.paese_origine:
+                q["with_origin_country"] = c.paese_origine
+            if c.anno_max:
+                q[date_field] = f"{c.anno_max}-12-31"
+            queries.append(q)
+        return self._discover_pages(kind, queries)
+
+    def search_tv(self, name: str) -> int | None:
+        results = self._get("/search/tv", query=name, language="it-IT").get("results", [])
+        return results[0]["id"] if results else None
 
     def director_titles(self, name: str) -> list[int]:
         credits = self._credits(name, "Directing") or {}
@@ -103,10 +125,20 @@ class Tmdb:
         cast = [c["name"] for c in sorted(d.get("credits", {}).get("cast", []),
                                          key=lambda c: c.get("order", 999))][:CAST_SIZE]
         countries = [c["iso_3166_1"] for c in d.get("production_countries", [])] or d.get("origin_country", [])
+        year = int(date[:4]) if date[:4].isdigit() else None
+        collections = [c.name for c in cfg.collezioni.values() if matches(
+            c, title=f"{name} {d.get('original_title') or d.get('original_name') or ''}", year=year,
+            companies=[x["id"] for x in d.get("production_companies", [])],
+            genre_ids=[g["id"] for g in d.get("genres", [])],
+            countries=list({*countries, *d.get("origin_country", [])}), people=[*directors, *cast])]
+        episodes = None
+        if kind == "tv" and d.get("number_of_episodes"):
+            n = d["number_of_episodes"]
+            episodes = {"from": 1, "to": n, "total": n}
         return Title(
             id=f"tmdb:{kind}:{tmdb_id}", kind=kind, title=name,
             original_title=d.get("original_title") or d.get("original_name"),
-            year=int(date[:4]) if date[:4].isdigit() else None,
+            year=year, collections=collections, episodes=episodes,
             directors=directors, cast=cast, countries=countries, runtime_min=runtime,
             genres=self._genres(d, kind, cfg), subject=shorten(overview),
             subject_source=subject_source, sources=sources,

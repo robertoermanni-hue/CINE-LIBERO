@@ -44,6 +44,8 @@ def _absorb(keep: Title, other: Title) -> None:
         if not getattr(keep, field):
             setattr(keep, field, list(getattr(other, field)))
     keep.runtime_min = keep.runtime_min or other.runtime_min
+    keep.collections = list(dict.fromkeys([*keep.collections, *other.collections]))
+    keep.episodes = keep.episodes or other.episodes
 
 
 def merge(titles: list[Title], registi: list[str], attori: list[str] = (),

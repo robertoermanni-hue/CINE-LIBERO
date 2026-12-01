@@ -76,3 +76,11 @@ def test_priority_actor_beats_favorite_director():
     assert [x.title for x in out] == ["Attore prioritario", "Regista preferito", "Attore preferito"]
     assert [x.priority for x in out] == [2, 1, 1]
     assert all(x.favorite for x in out)
+
+
+def test_duplicate_keeps_union_of_collections():
+    a = t("tmdb:movie:1", "La città incantata", 2001, [src("raiplay", 10)])
+    b = t("tmdb:movie:1", "La città incantata", 2001, [src("raiplay", 10)])
+    b.collections = ["Studio Ghibli"]
+    [m] = merge([a, b], [])
+    assert m.collections == ["Studio Ghibli"]
