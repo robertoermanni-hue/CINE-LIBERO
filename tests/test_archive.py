@@ -1,0 +1,70 @@
+import pytest
+import responses
+
+from redazione import http
+from redazione.archive import METADATA, SEARCH, archive_titles
+from redazione.config import Config, GenreRule
+
+CFG = Config(registi=[], piattaforme={},
+             generi={"Poliziesco": GenreRule([80], [80], []), "Drammatico": GenreRule([18], [18], [])})
+GB = 1024 ** 3
+
+
+@pytest.fixture(autouse=True)
+def no_wait(monkeypatch):
+    monkeypatch.setattr(http, "BACKOFF", 0)
+
+
+def search(*docs):
+    responses.get(SEARCH, json={"response": {"numFound": len(docs), "docs": list(docs)}})
+
+
+def meta(ident, files, **md):
+    responses.get(f"{METADATA}/{ident}", json={"metadata": {"identifier": ident, **md}, "files": files})
+
+
+@responses.activate
+def test_item_without_mp4_is_skipped():
+    search({"identifier": "a", "title": "A", "year": "1945", "subject": "film noir"})
+    meta("a", [{"name": "a.ogv", "size": "100"}])
+    assert archive_titles(http.make_session(), CFG) == []
+
+
+@responses.activate
+def test_picks_largest_mp4_under_4gb():
+    search({"identifier": "detour", "title": "Detour", "year": "1945", "subject": ["Film Noir", "drama"]})
+    meta("detour", [{"name": "small.mp4", "size": "1000"}, {"name": "big.mp4", "size": str(2 * GB)},
+                    {"name": "huge.mp4", "size": str(5 * GB)}],
+         description="A pianist hitchhikes to Hollywood and meets trouble.", runtime="1:07:43",
+         director="Edgar G. Ulmer", language="eng")
+    [t] = archive_titles(http.make_session(), CFG)
+    s = t.sources[0]
+    assert s.url == "https://archive.org/download/detour/big.mp4"
+    assert (s.platform, s.family, s.ads, s.login, s.downloadable) == ("archive", "direct", "none", False, True)
+    assert t.id == "ia:detour" and t.year == 1945 and t.runtime_min == 67
+    assert t.directors == ["Edgar G. Ulmer"]
+    assert t.subject_source == "archive"
+    assert s.lang == "en"
+
+
+@responses.activate
+def test_maps_subjects_to_genres():
+    search({"identifier": "b", "title": "B", "year": 1950, "subject": "film noir; Crime"})
+    meta("b", [{"name": "b.mp4", "size": "10"}])
+    [t] = archive_titles(http.make_session(), CFG)
+    assert t.genres == ["Poliziesco"]
+
+
+@responses.activate
+def test_item_without_any_known_genre_skipped():
+    search({"identifier": "c", "title": "C", "year": 1930, "subject": "cartoon"})
+    meta("c", [{"name": "c.mp4", "size": "10"}])
+    assert archive_titles(http.make_session(), CFG) == []
+
+
+@responses.activate
+def test_filename_with_spaces_is_url_quoted():
+    search({"identifier": "d", "title": "D", "year": 1950, "subject": "crime"})
+    meta("d", [{"name": "Il mio film (1950).mp4", "size": "10"}])
+    [t] = archive_titles(http.make_session(), CFG)
+    assert t.sources[0].url == "https://archive.org/download/d/Il%20mio%20film%20%281950%29.mp4"

@@ -1,0 +1,118 @@
+"""Client Internet Archive: film liberi riproducibili dentro l'app (famiglia "direct")."""
+from __future__ import annotations
+
+import logging
+import re
+from urllib.parse import quote
+
+from .config import Config
+from .http import get_json
+from .models import Source, Title
+from .subject import shorten
+
+SEARCH = "https://archive.org/advancedsearch.php"
+METADATA = "https://archive.org/metadata"
+DOWNLOAD = "https://archive.org/download"
+QUERY = ("collection:(feature_films OR film_noir) AND mediatype:movies AND "
+         "subject:(crime OR drama OR noir OR documentary OR spy OR mystery OR detective)")
+PAGE_ROWS = 500
+MAX_BYTES = 4 * 1024 ** 3
+# parola nel soggetto IA -> categoria dell'app (usata solo se presente in generi.yaml)
+SUBJECT_MAP = {
+    "noir": "Poliziesco", "crime": "Poliziesco", "detective": "Poliziesco", "gangster": "Poliziesco",
+    "police": "Poliziesco", "drama": "Drammatico", "documentary": "Documentario",
+    "spy": "Spy story", "espionage": "Spy story", "mystery": "Mistero",
+}
+LANG = {"eng": "en", "english": "en", "ita": "it", "italian": "it", "fre": "fr", "french": "fr",
+        "ger": "de", "german": "de", "rus": "ru", "russian": "ru", "spa": "es", "spanish": "es"}
+
+log = logging.getLogger(__name__)
+
+
+def _as_list(v) -> list[str]:
+    if v is None:
+        return []
+    items = v if isinstance(v, list) else [v]
+    out = []
+    for i in items:
+        out += [p.strip() for p in str(i).split(";") if p.strip()]
+    return out
+
+
+def _first(v) -> str:
+    items = _as_list(v) if not isinstance(v, str) else [v]
+    return items[0] if items else ""
+
+
+def _minutes(runtime) -> int | None:
+    s = _first(runtime)
+    if m := re.fullmatch(r"(\d+):(\d{1,2}):(\d{1,2})", s):
+        return int(m[1]) * 60 + int(m[2])
+    if m := re.fullmatch(r"(\d{1,3}):(\d{1,2})", s):
+        return int(m[1])
+    if m := re.match(r"(\d+)\s*min", s, re.I):
+        return int(m[1])
+    return None
+
+
+def _genres(subjects: list[str], cfg: Config) -> list[str]:
+    out: list[str] = []
+    text = " ".join(subjects).lower()
+    for word, label in SUBJECT_MAP.items():
+        if word in text and label in cfg.generi and label not in out:
+            out.append(label)
+    return out
+
+
+def _best_mp4(files: list[dict]) -> dict | None:
+    mp4 = [f for f in files if f.get("name", "").lower().endswith(".mp4")
+           and int(f.get("size") or 0) < MAX_BYTES]
+    return max(mp4, key=lambda f: int(f.get("size") or 0), default=None)
+
+
+def archive_titles(session, cfg: Config, max_items: int = 2000) -> list[Title]:
+    titles: list[Title] = []
+    page, seen = 1, 0
+    while seen < max_items:
+        data = get_json(session, SEARCH, params={
+            "q": QUERY, "fl[]": ["identifier", "title", "year", "subject"],
+            "rows": PAGE_ROWS, "page": page, "output": "json"})
+        docs = data.get("response", {}).get("docs", [])
+        if not docs:
+            break
+        for doc in docs[: max_items - seen]:
+            seen += 1
+            try:
+                t = _title(session, doc, cfg)
+            except Exception as e:  # un elemento rotto non ferma il resto
+                log.warning("Internet Archive %s saltato: %s", doc.get("identifier"), e)
+                continue
+            if t:
+                titles.append(t)
+        if len(docs) < PAGE_ROWS:
+            break
+        page += 1
+    return titles
+
+
+def _title(session, doc: dict, cfg: Config) -> Title | None:
+    ident = doc["identifier"]
+    genres = _genres(_as_list(doc.get("subject")), cfg)
+    if not genres:
+        return None
+    m = get_json(session, f"{METADATA}/{ident}")
+    best = _best_mp4(m.get("files", []))
+    if not best:
+        return None
+    md = m.get("metadata", {})
+    year = str(doc.get("year") or md.get("year") or md.get("date") or "")[:4]
+    lang = LANG.get(_first(md.get("language")).lower(), "")
+    return Title(
+        id=f"ia:{ident}", kind="movie", title=_first(doc.get("title")) or ident,
+        year=int(year) if year.isdigit() else None,
+        directors=_as_list(md.get("director")), countries=[], runtime_min=_minutes(md.get("runtime")),
+        genres=genres, subject=shorten(re.sub(r"<[^>]+>", " ", _first(md.get("description")))),
+        subject_source="archive",
+        sources=[Source(platform="archive", family="direct", url=f"{DOWNLOAD}/{ident}/{quote(best['name'])}",
+                        start_s=2, ads="none", login=False, lang=lang, subs=[], downloadable=True)],
+    )
