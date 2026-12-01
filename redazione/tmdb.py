@@ -1,0 +1,132 @@
+"""Client TMDB: trova titoli gratuiti (free/ads) in Italia e li trasforma in Title."""
+from __future__ import annotations
+
+import logging
+
+from .config import Config, GenreRule
+from .http import get_json
+from .models import Source, Title
+from .subject import shorten
+
+API = "https://api.themoviedb.org/3"
+REGION = "IT"
+FREE_TYPES = ("free", "ads")
+MAX_PAGES = 10
+UNKNOWN_PLATFORM = {"start_s": 15, "ads": "breaks", "login": False}
+
+log = logging.getLogger(__name__)
+
+
+class Tmdb:
+    def __init__(self, token: str, session):
+        self.session = session
+        self.headers = {"Authorization": f"Bearer {token}", "accept": "application/json"}
+        self._keyword_ids: dict[str, int | None] = {}
+
+    def _get(self, path: str, **params) -> dict:
+        return get_json(self.session, f"{API}{path}", params=params or None, headers=self.headers)
+
+    def free_provider_ids(self) -> dict[int, str]:
+        data = self._get("/watch/providers/movie", watch_region=REGION, language="it-IT")
+        return {p["provider_id"]: p["provider_name"] for p in data.get("results", [])}
+
+    def _keyword_id(self, name: str) -> int | None:
+        if name not in self._keyword_ids:
+            results = self._get("/search/keyword", query=name).get("results", [])
+            exact = [r for r in results if r["name"].lower() == name.lower()]
+            pick = (exact or results or [None])[0]
+            self._keyword_ids[name] = pick["id"] if pick else None
+            if pick is None:
+                log.warning("Parola chiave TMDB non trovata: %s", name)
+        return self._keyword_ids[name]
+
+    def discover(self, kind: str, rule: GenreRule) -> list[int]:
+        genres = rule.tmdb_movie_genres if kind == "movie" else rule.tmdb_tv_genres
+        queries = []
+        if genres:
+            queries.append({"with_genres": "|".join(map(str, genres))})
+        kw_ids = [k for k in (self._keyword_id(n) for n in rule.keywords) if k is not None]
+        if kw_ids:
+            queries.append({"with_keywords": "|".join(map(str, kw_ids))})
+        ids: list[int] = []
+        for q in queries:
+            page, total = 1, 1
+            while page <= min(total, MAX_PAGES):
+                data = self._get(f"/discover/{kind}", watch_region=REGION,
+                                 with_watch_monetization_types="free|ads",
+                                 sort_by="popularity.desc", page=page, **q)
+                total = data.get("total_pages", 1)
+                ids += [r["id"] for r in data.get("results", []) if r["id"] not in ids]
+                page += 1
+        return ids
+
+    def director_titles(self, name: str) -> list[int]:
+        people = self._get("/search/person", query=name).get("results", [])
+        directors = [p for p in people if p.get("known_for_department") == "Directing"] or people
+        if not directors:
+            log.warning("Regista non trovato su TMDB: %s", name)
+            return []
+        crew = self._get(f"/person/{directors[0]['id']}/movie_credits").get("crew", [])
+        ids: list[int] = []
+        for c in crew:
+            if c.get("job") == "Director" and c["id"] not in ids:
+                ids.append(c["id"])
+        return ids
+
+    def title(self, kind: str, tmdb_id: int, cfg: Config) -> Title | None:
+        d = self._get(f"/{kind}/{tmdb_id}", language="it-IT",
+                      append_to_response="credits,keywords,watch/providers")
+        name = d.get("title") or d.get("name") or ""
+        sources = self._sources(d, name, cfg)
+        if not sources:
+            return None
+        overview, subject_source = d.get("overview") or "", "tmdb-it"
+        if not overview.strip():
+            overview = self._get(f"/{kind}/{tmdb_id}", language="en-US").get("overview") or ""
+            subject_source = "tmdb-en"
+        date = d.get("release_date") or d.get("first_air_date") or ""
+        runtime = d.get("runtime") or (d.get("episode_run_time") or [None])[0]
+        if kind == "movie":
+            directors = [c["name"] for c in d.get("credits", {}).get("crew", []) if c.get("job") == "Director"]
+        else:
+            directors = [c["name"] for c in d.get("created_by", [])]
+        countries = [c["iso_3166_1"] for c in d.get("production_countries", [])] or d.get("origin_country", [])
+        return Title(
+            id=f"tmdb:{kind}:{tmdb_id}", kind=kind, title=name,
+            year=int(date[:4]) if date[:4].isdigit() else None,
+            directors=directors, countries=countries, runtime_min=runtime,
+            genres=self._genres(d, kind, cfg), subject=shorten(overview),
+            subject_source=subject_source, sources=sources,
+        )
+
+    @staticmethod
+    def _genres(d: dict, kind: str, cfg: Config) -> list[str]:
+        gids = {g["id"] for g in d.get("genres", [])}
+        kw = d.get("keywords", {})
+        kwnames = {k["name"].lower() for k in kw.get("keywords", kw.get("results", []))}
+        out = []
+        for label, rule in cfg.generi.items():
+            rule_g = rule.tmdb_movie_genres if kind == "movie" else rule.tmdb_tv_genres
+            if gids & set(rule_g) or kwnames & {k.lower() for k in rule.keywords}:
+                out.append(label)
+        return out
+
+    @staticmethod
+    def _sources(d: dict, name: str, cfg: Config) -> list[Source]:
+        it = d.get("watch/providers", {}).get("results", {}).get(REGION, {})
+        by_id = {pid: (key, p) for key, p in cfg.piattaforme.items() for pid in p.tmdb_provider_ids}
+        out: list[Source] = []
+        seen: set[str] = set()
+        for mtype in FREE_TYPES:
+            for prov in it.get(mtype, []):
+                if prov["provider_id"] in by_id:
+                    key, p = by_id[prov["provider_id"]]
+                    info = {"start_s": p.start_s, "ads": p.ads, "login": p.login}
+                else:
+                    key, info = f"tmdb-{prov['provider_id']}", UNKNOWN_PLATFORM
+                if key in seen:
+                    continue
+                seen.add(key)
+                out.append(Source(platform=key, family="platform", url=it.get("link", ""),
+                                  lang="", subs=[], downloadable=False, query=name, **info))
+        return out
