@@ -76,3 +76,22 @@ def test_private_and_region_blocked_videos_do_not_count():
 def test_unknown_handle_returns_empty():
     responses.get(f"{API}/channels", json={"items": []})
     assert run() == []
+
+
+@responses.activate
+def test_non_latin_playlist_title_skipped():
+    setup_channel(eps(1, 2, 3), pl_title="기동전사 건담 SEED ECLIPSE")
+    assert run() == []
+
+
+@responses.activate
+def test_excluded_words_skip_playlist():
+    setup_channel(eps(1, 2, 3), pl_title="Explore the Universal Century for 60 seconds")
+    assert youtube_titles(http.make_session(), "KEY", "@GUNDAMINFO", "Anime classici",
+                          exclude=["60 seconds"]) == []
+
+
+@responses.activate
+def test_w_subtitles_marked_multilanguage():
+    setup_channel(eps(1, 2, 3), pl_title="After War Gundam X(w/subtitles)")
+    assert run()[0].sources[0].subs == ["multi"]

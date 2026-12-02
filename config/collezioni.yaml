@@ -34,3 +34,7 @@ collezioni:
       - "Mobile Suit Gundam: The Witch from Mercury"
     youtube_canali:
       - "@GUNDAMINFO"                # canale ufficiale Sunrise/Bandai Namco (sottotitoli italiani su varie serie)
+    youtube_escludi:                 # clip promozionali, corti e serie non Gundam dello stesso canale
+      - "60 seconds"
+      - GUNPLA
+      - SANGOKU

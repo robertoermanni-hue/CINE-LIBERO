@@ -35,6 +35,7 @@ class Collection:
     includi_sempre: list[str] = field(default_factory=list)  # parole nel titolo
     da_tenere_docchio: list[str] = field(default_factory=list)  # titoli TMDB da cercare ogni notte
     youtube_canali: list[str] = field(default_factory=list)  # handle di canali ufficiali
+    youtube_escludi: list[str] = field(default_factory=list)  # parole: playlist da scartare
 
 
 @dataclass
