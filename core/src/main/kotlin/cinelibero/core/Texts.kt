@@ -12,11 +12,17 @@ object Texts {
             "it" in s.subs -> parts += "sottotitoli italiani"
             "multi" in s.subs -> parts += "sottotitoli multilingua"
         }
-        return "${c.platformName(s.platform)}  ${parts.joinToString(" · ")}"
+        return "${name(s, c)}  ${parts.joinToString(" · ")}"
     }
 
     fun sourcesShort(t: Title, c: Catalog): String =
-        t.sources.joinToString(" · ") { "${c.platformName(it.platform)} ${it.startS}s" }
+        t.sources.joinToString(" · ") { "${name(it, c)} ${it.startS}s" }
+
+    /** ↗ = apre direttamente il film (collegamento diretto o pagina del film), non solo la piattaforma. */
+    private fun name(s: Source, c: Catalog): String {
+        val direct = !s.isDirect && (s.deeplinkTv != null || s.deeplinkPhone != null || s.filmPage != null)
+        return c.platformName(s.platform) + if (direct) " ↗" else ""
+    }
 
     fun infoLine(t: Title): String {
         val parts = mutableListOf<String>()

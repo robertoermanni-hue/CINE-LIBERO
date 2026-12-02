@@ -11,7 +11,7 @@ class TextsTest {
         assertEquals("RaiPlay  ~10s · pubblicità · login gratuito", Texts.sourceLine(t("tmdb:movie:1").sources[0], c))
         assertEquals("Internet Archive  ~2s · nessuna pubblicità · scaricabile",
             Texts.sourceLine(t("tmdb:movie:2").sources[0], c))
-        assertEquals("YouTube  ~5s · pubblicità breve · sottotitoli multilingua",
+        assertEquals("YouTube ↗  ~5s · pubblicità breve · sottotitoli multilingua",
             Texts.sourceLine(t("yt:PL1").sources[0], c))
     }
 
@@ -28,5 +28,21 @@ class TextsTest {
     @Test fun genresLine() {
         assertEquals("Poliziesco · Drammatico", Texts.genresLine(t("tmdb:movie:1")))
         assertEquals("Serie", Texts.genresLine(t("yt:PL1")))
+    }
+}
+
+class DirectMarkTest {
+    private val c = sample()
+
+    @Test fun sourceWithFilmLinkIsMarked() {
+        val s = Source(platform = "raiplay", url = "https://www.raiplay.it/programmi/x", startS = 10, ads = "breaks", login = true)
+        assertEquals("RaiPlay ↗  ~10s · pubblicità · login gratuito", Texts.sourceLine(s, c))
+    }
+
+    @Test fun shortLineMarksDirectLinks() {
+        val t = Title(id = "a", title = "A", sources = listOf(
+            Source(platform = "raiplay", url = "https://www.raiplay.it/x", startS = 10),
+            Source(platform = "plex", url = "u", startS = 8)))
+        assertEquals("RaiPlay ↗ 10s · Plex 8s", Texts.sourcesShort(t, c))
     }
 }
