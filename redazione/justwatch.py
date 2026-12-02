@@ -71,22 +71,37 @@ def _post(session, query: str, variables: dict) -> dict:
 
 
 def _listing(session, shorts: list[str]) -> dict[tuple[str, str], dict]:
+    """Un elenco per piattaforma: JustWatch taglia ogni elenco a circa 2.000 titoli."""
     nodes: dict[tuple[str, str], dict] = {}
+    for short in shorts:
+        try:
+            _listing_one(session, short, nodes)
+        except Exception as e:
+            log.warning("JustWatch elenco %s interrotto: %s", short, e)
+    return nodes
+
+
+def _listing_one(session, short: str, nodes: dict) -> None:
     after = None
     for _ in range(MAX_PAGES):
         data = _post(session, LIST_Q, {"country": "IT", "language": "it", "first": PAGE, "after": after,
-                                       "filter": {"monetizationTypes": ["FREE", "ADS"], "packages": shorts}})
+                                       "filter": {"monetizationTypes": ["FREE", "ADS"], "packages": [short]}})
         pt = data["popularTitles"]
         for e in pt["edges"]:
             n = e["node"]
             tmdb = (n.get("content") or {}).get("externalIds", {}).get("tmdbId")
-            if tmdb:
-                nodes[(n.get("objectType"), str(tmdb))] = n
+            if not tmdb:
+                continue
+            key = (n.get("objectType"), str(tmdb))
+            if key in nodes:  # stesso titolo da un'altra piattaforma: unisce le offerte
+                for f in ("web", "tv", "phone"):
+                    nodes[key][f] = (nodes[key].get(f) or []) + (n.get(f) or [])
+            else:
+                nodes[key] = n
         if not pt["pageInfo"]["hasNextPage"]:
             break
         after = pt["pageInfo"]["endCursor"]
         time.sleep(PAUSE)
-    return nodes
 
 
 def _first(offers: list[dict], platform_key: str, field: str) -> str | None:

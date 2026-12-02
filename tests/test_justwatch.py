@@ -50,9 +50,10 @@ def test_paged_listing_filtered_by_our_platforms_sets_links():
     s = t.sources[0]
     assert (s.url, s.deeplink_tv, s.deeplink_phone) == ("https://www.raiplay.it/programmi/papa", "intent://tv", "intent://ph")
     listing = json.loads(responses.calls[1].request.body)["variables"]
-    assert sorted(listing["filter"]["packages"]) == ["plx", "rai", "rps"]
+    assert listing["filter"]["packages"] == ["plx"]  # un elenco per piattaforma
     assert listing["filter"]["monetizationTypes"] == ["FREE", "ADS"]
     assert json.loads(responses.calls[2].request.body)["variables"]["after"] == "c1"
+    assert [json.loads(c.request.body)["variables"]["filter"]["packages"] for c in responses.calls[3:]] == [["rai"], ["rps"]]
 
 
 @responses.activate
