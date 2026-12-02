@@ -48,6 +48,7 @@ class Catalog:
     generated_at: str
     platforms: dict[str, dict] = field(default_factory=dict)  # chiave -> {name, android_package}
     collections: list[str] = field(default_factory=list)  # sezioni tematiche, in ordine
+    people: dict[str, list[str]] = field(default_factory=dict)  # liste dell'utente
 
     def to_dict(self) -> dict:
         return {
@@ -56,5 +57,6 @@ class Catalog:
             "attribution": ATTRIBUTION,
             "platforms": self.platforms,
             "collections": self.collections,
+            "people": self.people,
             "titles": [asdict(t) for t in self.titles],
         }

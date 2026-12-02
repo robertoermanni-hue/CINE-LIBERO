@@ -124,3 +124,9 @@ def test_youtube_failure_does_not_stop_build(tmp_path):
     code = run(write_config(tmp_path), out, None, tmdb=FakeTmdb([1]), archive_fn=lambda cfg: [],
                check_fn=lambda t: t, youtube_fn=boom)
     assert code == 0 and len(read(out)["titles"]) == 1
+
+
+def test_catalog_contains_user_people_lists(tmp_path):
+    (tmp_path / "attori.yaml").write_text("prioritari: [Gian Maria Volonté]\nattori: [Meryl Streep]\n", encoding="utf-8")
+    code, out = go(tmp_path, FakeTmdb([1]))
+    assert read(out)["people"] == {"registi": [], "attori": ["Meryl Streep"], "prioritari": ["Gian Maria Volonté"]}

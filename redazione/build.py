@@ -113,6 +113,7 @@ def run(config_dir: Path, out: Path, previous: Path | None, *, tmdb, archive_fn,
     for key, name in getattr(tmdb, "seen_providers", {}).items():
         platforms.setdefault(key, {"name": name, "android_package": ""})
     catalog = Catalog(titles=titles, platforms=platforms, collections=list(cfg.collezioni),
+                      people={"registi": cfg.registi, "attori": cfg.attori, "prioritari": cfg.prioritari},
                       generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
