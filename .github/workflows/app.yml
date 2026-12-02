@@ -1,0 +1,45 @@
+name: App Android
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "core/**", "*.gradle.kts", "gradle/**", ".github/workflows/app.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Test della logica (core)
+        run: ./gradlew :core:test --stacktrace
+
+      - name: Compila l'APK
+        env:
+          CATALOG_TOKEN: ${{ secrets.CATALOG_TOKEN }}
+        run: ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Pubblica l'APK
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk cinelibero.apk
+          gh release view app >/dev/null 2>&1 || \
+            gh release create app --title "App CineLibero" --notes "APK per telefono e Android TV. Si aggiorna a ogni modifica."
+          gh release upload app cinelibero.apk --clobber

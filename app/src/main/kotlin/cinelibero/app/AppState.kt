@@ -1,0 +1,137 @@
+package cinelibero.app
+
+import android.app.Application
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import cinelibero.core.Library
+import cinelibero.core.LaunchPlan
+import cinelibero.core.Source
+import cinelibero.core.Title
+import cinelibero.core.Watchlist
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+sealed interface Section {
+    data object All : Section
+    data object ToWatch : Section
+    data object Seen : Section
+    data object WatchNow : Section
+    data object Archives : Section
+    data class Genre(val name: String) : Section
+    data class Director(val name: String) : Section
+    data class Actor(val name: String) : Section
+    data class Collection(val name: String) : Section
+}
+
+sealed interface Screen {
+    data class Titles(val label: String, val section: Section) : Screen
+    data class Names(val label: String, val kind: NameKind) : Screen
+    data class Detail(val id: String) : Screen
+    data object Search : Screen
+    data object Settings : Screen
+}
+
+enum class NameKind { Directors, Actors, Genres, Collections }
+
+class AppState(app: Application) : AndroidViewModel(app) {
+    private val repo = CatalogRepository(app)
+    private val prefs = app.getSharedPreferences("cinelibero", Context.MODE_PRIVATE)
+    val launcher = Launcher(app)
+
+    var library by mutableStateOf<Library?>(null); private set
+    var status by mutableStateOf("Carico il catalogo…"); private set
+    var watchlist by mutableStateOf(Watchlist.fromJson(prefs.getString("watchlist", "") ?: "")); private set
+    var density by mutableStateOf(prefs.getInt("density", 8)); private set
+    var query by mutableStateOf("")
+    val stack = mutableStateListOf<Screen>(Screen.Titles("Tutti", Section.All))
+    val current: Screen get() = stack.last()
+
+    init {
+        viewModelScope.launch {
+            // 1) cache: si vede subito
+            val cached = withContext(Dispatchers.IO) { repo.cached() }
+            if (cached != null) {
+                library = withContext(Dispatchers.Default) { Library(cached) }
+                status = ""
+                if (watchlist.toWatch.isNotEmpty()) stack[0] = Screen.Titles("Da vedere", Section.ToWatch)
+            }
+            refresh(silent = cached != null)
+        }
+    }
+
+    fun refresh(silent: Boolean = false) {
+        viewModelScope.launch {
+            if (!silent) status = "Controllo aggiornamenti…"
+            try {
+                val fresh = repo.refresh()
+                if (fresh != null) {
+                    library = withContext(Dispatchers.Default) { Library(fresh) }
+                    status = ""
+                } else if (!silent) status = "Il catalogo è già aggiornato"
+            } catch (e: Exception) {
+                status = if (library == null) "Catalogo non disponibile: ${e.message}" else ""
+            }
+        }
+    }
+
+    fun titles(section: Section): List<Title> {
+        val lib = library ?: return emptyList()
+        return when (section) {
+            Section.All -> lib.catalog.titles
+            Section.ToWatch -> lib.byIds(watchlist.toWatch)
+            Section.Seen -> lib.byIds(watchlist.seen)
+            Section.WatchNow -> lib.watchNow()
+            Section.Archives -> lib.archives()
+            is Section.Genre -> lib.byGenre(section.name)
+            is Section.Director -> lib.byDirector(section.name)
+            is Section.Actor -> lib.byActor(section.name)
+            is Section.Collection -> lib.byCollection(section.name)
+        }
+    }
+
+    fun names(kind: NameKind): List<Pair<String, Int>> {
+        val lib = library ?: return emptyList()
+        return when (kind) {
+            NameKind.Directors -> lib.favoriteDirectors().map { it to lib.byDirector(it).size }
+            NameKind.Actors -> lib.favoriteActors().map { it to lib.byActor(it).size }
+            NameKind.Genres -> lib.genres.map { it to lib.byGenre(it).size }
+            NameKind.Collections -> lib.catalog.collections.map { it to lib.byCollection(it).size }
+        }
+    }
+
+    fun title(id: String): Title? = library?.catalog?.titles?.firstOrNull { it.id == id }
+
+    fun go(screen: Screen) { stack.add(screen) }
+    fun goRoot(screen: Screen) { stack.clear(); stack.add(screen) }
+    fun back(): Boolean = if (stack.size > 1) { stack.removeAt(stack.lastIndex); true } else false
+
+    fun open(t: Title, s: Source) {
+        val lib = library ?: return
+        launcher.run(LaunchPlan.steps(s, lib.catalog, launcher.installedApps(), launcher.isTv, t.title), t.title)
+    }
+
+    fun warmUp(t: Title) {
+        t.sources.firstOrNull { it.isDirect }?.let { CineApp.warmUp(it.url) }
+    }
+
+    fun addToWatch(id: String) = saveWatchlist(watchlist.add(id))
+    fun markSeen(id: String) = saveWatchlist(watchlist.markSeen(id))
+    fun removeToWatch(id: String) = saveWatchlist(watchlist.remove(id))
+    fun unsee(id: String) = saveWatchlist(watchlist.unsee(id))
+
+    private fun saveWatchlist(w: Watchlist) {
+        watchlist = w
+        prefs.edit().putString("watchlist", w.toJson()).apply()
+    }
+
+    fun setDensityValue(value: Int) {
+        density = value
+        prefs.edit().putInt("density", value).apply()
+    }
+}
