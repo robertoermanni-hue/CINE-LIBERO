@@ -21,6 +21,7 @@ sealed interface Section {
     data object All : Section
     data object ToWatch : Section
     data object Seen : Section
+    data object Starred : Section
     data object WatchNow : Section
     data object Archives : Section
     data class Genre(val name: String) : Section
@@ -82,8 +83,9 @@ class AppState(app: Application) : AndroidViewModel(app) {
 
     fun titles(section: Section): List<Title> {
         val lib = library ?: return emptyList()
-        return when (section) {
+        val list = when (section) {
             Section.All -> lib.catalog.titles
+            Section.Starred -> lib.byIds(watchlist.starred)
             Section.ToWatch -> lib.byIds(watchlist.toWatch)
             Section.Seen -> lib.byIds(watchlist.seen)
             Section.WatchNow -> lib.watchNow()
@@ -93,6 +95,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
             is Section.Actor -> lib.byActor(section.name)
             is Section.Collection -> lib.byCollection(section.name)
         }
+        return watchlist.highlight(list) // le stelle dell'utente in cima
     }
 
     fun names(kind: NameKind): List<Pair<String, Int>> {
@@ -124,6 +127,8 @@ class AppState(app: Application) : AndroidViewModel(app) {
     fun markSeen(id: String) = saveWatchlist(watchlist.markSeen(id))
     fun removeToWatch(id: String) = saveWatchlist(watchlist.remove(id))
     fun unsee(id: String) = saveWatchlist(watchlist.unsee(id))
+    fun star(id: String) = saveWatchlist(watchlist.star(id))
+    fun unstar(id: String) = saveWatchlist(watchlist.unstar(id))
 
     private fun saveWatchlist(w: Watchlist) {
         watchlist = w

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -58,7 +59,8 @@ private data class MenuItem(val icon: String, val label: String, val screen: Scr
 
 private val MENU = listOf(
     MenuItem("🔍", "Cerca", Screen.Search),
-    MenuItem("★", "Da vedere", Screen.Titles("Da vedere", Section.ToWatch)),
+    MenuItem("＋", "Da vedere", Screen.Titles("Da vedere", Section.ToWatch)),
+    MenuItem("★", "Con stella", Screen.Titles("Con stella", Section.Starred)),
     MenuItem("▶", "Guarda subito", Screen.Titles("Guarda subito", Section.WatchNow)),
     MenuItem("≡", "Tutti", Screen.Titles("Tutti", Section.All)),
     MenuItem("🎬", "I miei registi", Screen.Names("I miei registi", NameKind.Directors)),
@@ -74,7 +76,8 @@ private val MENU = listOf(
 fun CineUi(state: AppState) {
     MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Bg, surface = CardBg)) {
         BackHandler(enabled = state.stack.size > 1) { state.back() }
-        Box(Modifier.fillMaxSize().background(Bg)) {
+        // safeDrawingPadding: niente sotto l'orologio/batteria in alto né sotto i tasti in basso.
+        Box(Modifier.fillMaxSize().background(Bg).safeDrawingPadding()) {
             if (state.launcher.isTv) {
                 Row(Modifier.fillMaxSize()) {
                     SideMenu(state)
@@ -208,7 +211,7 @@ private fun TitleCard(state: AppState, t: Title, height: androidx.compose.ui.uni
             .padding(horizontal = 10.dp, vertical = 6.dp),
     ) {
         Text(
-            (if (t.priority == 2) "★ " else "") + t.title.uppercase() + if (seen) "  ✓" else "",
+            (if (state.watchlist.isStarred(t.id)) "★ " else "") + t.title.uppercase() + if (seen) "  ✓" else "",
             color = if (focused) Accent else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
@@ -286,7 +289,9 @@ private fun DetailScreen(state: AppState, t: Title) {
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val w = state.watchlist
-                if (!w.isToWatch(t.id)) OutlinedButton(onClick = { state.addToWatch(t.id) }) { Text("★ Aggiungi a Da vedere") }
+                if (!w.isStarred(t.id)) OutlinedButton(onClick = { state.star(t.id) }) { Text("☆ Metti la stella") }
+                else OutlinedButton(onClick = { state.unstar(t.id) }) { Text("★ Togli la stella") }
+                if (!w.isToWatch(t.id)) OutlinedButton(onClick = { state.addToWatch(t.id) }) { Text("＋ Da vedere") }
                 else OutlinedButton(onClick = { state.removeToWatch(t.id) }) { Text("Togli da Da vedere") }
                 if (!w.isSeen(t.id)) OutlinedButton(onClick = { state.markSeen(t.id) }) { Text("✓ Visto") }
                 else OutlinedButton(onClick = { state.unsee(t.id) }) { Text("Non visto") }

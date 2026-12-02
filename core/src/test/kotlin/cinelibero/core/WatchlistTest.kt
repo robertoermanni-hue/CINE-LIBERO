@@ -24,3 +24,26 @@ class WatchlistTest {
         assertEquals(Watchlist(), Watchlist.fromJson("rotto"))
     }
 }
+
+class StarTest {
+    @Test fun starAndUnstar() {
+        var w = Watchlist().star("a").star("a")
+        assertEquals(listOf("a"), w.starred)
+        assertTrue(w.isStarred("a"))
+        w = w.unstar("a")
+        assertFalse(w.isStarred("a"))
+    }
+
+    @Test fun oldSavedListWithoutStarsStillLoads() {
+        val w = Watchlist.fromJson("""{"toWatch":["a"],"seen":["b"]}""")
+        assertEquals(listOf("a"), w.toWatch)
+        assertEquals(emptyList(), w.starred)
+    }
+
+    @Test fun starredFirstKeepingOrder() {
+        val titles = sample().titles
+        val w = Watchlist().star("tmdb:tv:3")
+        assertEquals(listOf("tmdb:tv:3", "tmdb:movie:1", "tmdb:movie:2", "yt:PL1"),
+            w.highlight(titles).map { it.id })
+    }
+}
