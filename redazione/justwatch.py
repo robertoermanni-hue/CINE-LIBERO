@@ -3,22 +3,35 @@
 TMDB dice solo SU QUALE piattaforma c'è un film. JustWatch (da cui TMDB prende questi dati)
 dà anche l'indirizzo della pagina del film e, per Android TV e telefono, il collegamento
 che apre l'app ufficiale direttamente sulla scheda del film.
-Se JustWatch non risponde, il catalogo resta com'era: l'app aprirà la piattaforma come prima.
+
+Per non farsi bloccare (429) non si cerca film per film: si scarica a pagine l'elenco dei
+titoli gratuiti delle sole piattaforme del catalogo, con una pausa tra le pagine, e si
+incrocia in locale per codice TMDB. Se JustWatch non risponde, il catalogo resta com'era.
 """
 from __future__ import annotations
 
 import logging
-from concurrent.futures import ThreadPoolExecutor
+import time
 
-from .http import post_json
-from .models import Title
+import requests
+
+from .http import TIMEOUT
 
 GQL = "https://apis.justwatch.com/graphql"
 FREE = {"FREE", "ADS"}
-WORKERS = 4
-QUERY = """
-query Cerca($country: Country!, $language: Language!, $first: Int!, $filter: TitleFilter) {
-  popularTitles(country: $country, first: $first, filter: $filter) {
+PAGE = 100
+MAX_PAGES = 150
+PAUSE = 1.0  # secondi tra una pagina e l'altra
+WAIT_429 = 30.0  # attesa dopo un "troppe richieste"
+ATTEMPTS = 5
+HEADERS = {"Content-Type": "application/json", "User-Agent": "CineLibero-redazione/1.0 (uso personale)"}
+
+PACKAGES_Q = """query P($country: Country!) {
+  packages(country: $country, platform: WEB, includeAddons: false) { clearName shortName }
+}"""
+LIST_Q = """query L($country: Country!, $language: Language!, $first: Int!, $after: String, $filter: TitleFilter) {
+  popularTitles(country: $country, first: $first, after: $after, filter: $filter) {
+    pageInfo { hasNextPage endCursor }
     edges { node {
       objectType
       content(country: $country, language: $language) { externalIds { tmdbId } }
@@ -36,55 +49,83 @@ def _key(name: str) -> str:
     return "".join(ch for ch in (name or "").lower() if ch.isalnum())
 
 
-def _search(session, text: str) -> list[dict]:
-    body = {"query": QUERY, "variables": {"country": "IT", "language": "it", "first": 5,
-                                          "filter": {"searchQuery": text}}}
-    data = post_json(session, GQL, body, headers={"Content-Type": "application/json"})
-    return [e["node"] for e in (data.get("data") or {}).get("popularTitles", {}).get("edges", [])]
+def _post(session, query: str, variables: dict) -> dict:
+    last: Exception | None = None
+    for attempt in range(ATTEMPTS):
+        try:
+            r = session.post(GQL, json={"query": query, "variables": variables}, headers=HEADERS, timeout=TIMEOUT)
+            if r.status_code == 429:
+                wait = float(r.headers.get("Retry-After") or WAIT_429 * (attempt + 1))
+                last = requests.HTTPError("429 troppe richieste")
+                time.sleep(wait)
+                continue
+            r.raise_for_status()
+            data = r.json()
+            if data.get("errors"):
+                raise RuntimeError(str(data["errors"])[:300])
+            return data["data"]
+        except (requests.ConnectionError, requests.Timeout, requests.HTTPError) as e:
+            last = e
+            time.sleep(PAUSE * (attempt + 1))
+    raise last
 
 
-def _find(session, t: Title) -> dict | None:
-    kind, tmdb_id = t.id.split(":")[1:3]
-    wanted_type = "SHOW" if kind == "tv" else "MOVIE"
-    for text in dict.fromkeys(x for x in (t.title, t.original_title) if x):
-        for n in _search(session, text):
-            if n.get("objectType") == wanted_type and \
-                    str((n.get("content") or {}).get("externalIds", {}).get("tmdbId")) == tmdb_id:
-                return n
-    return None
+def _listing(session, shorts: list[str]) -> dict[tuple[str, str], dict]:
+    nodes: dict[tuple[str, str], dict] = {}
+    after = None
+    for _ in range(MAX_PAGES):
+        data = _post(session, LIST_Q, {"country": "IT", "language": "it", "first": PAGE, "after": after,
+                                       "filter": {"monetizationTypes": ["FREE", "ADS"], "packages": shorts}})
+        pt = data["popularTitles"]
+        for e in pt["edges"]:
+            n = e["node"]
+            tmdb = (n.get("content") or {}).get("externalIds", {}).get("tmdbId")
+            if tmdb:
+                nodes[(n.get("objectType"), str(tmdb))] = n
+        if not pt["pageInfo"]["hasNextPage"]:
+            break
+        after = pt["pageInfo"]["endCursor"]
+        time.sleep(PAUSE)
+    return nodes
 
 
-def _first(offers: list[dict], platform_name: str, field: str) -> str | None:
+def _first(offers: list[dict], platform_key: str, field: str) -> str | None:
     for o in offers or []:
-        if o.get("monetizationType") in FREE and _key(o.get("package", {}).get("clearName")) == platform_name \
+        if o.get("monetizationType") in FREE and _key(o.get("package", {}).get("clearName")) == platform_key \
                 and o.get(field):
             return o[field]
     return None
 
 
-def _enrich(session, t: Title, names: dict[str, str]) -> None:
-    try:
-        n = _find(session, t)
-    except Exception as e:
-        log.warning("JustWatch %s: %s", t.id, e)
-        return
-    if not n:
-        return
-    for s in t.sources:
-        if s.family != "platform":
-            continue
-        name = _key(names.get(s.platform, s.platform))
-        s.url = _first(n.get("web"), name, "standardWebURL") or s.url
-        s.deeplink_tv = _first(n.get("tv"), name, "deeplinkURL") or s.deeplink_tv
-        s.deeplink_phone = _first(n.get("phone"), name, "deeplinkURL") or s.deeplink_phone
-
-
-def enrich_links(titles: list[Title], session, names: dict[str, str]) -> list[Title]:
+def enrich_links(titles: list, session, names: dict[str, str]) -> list:
     """names: chiave piattaforma -> nome visibile (es. "raiplay" -> "RaiPlay")."""
     todo = [t for t in titles if t.id.startswith("tmdb:") and any(s.family == "platform" for s in t.sources)]
-    if todo:
-        with ThreadPoolExecutor(max_workers=WORKERS) as pool:
-            list(pool.map(lambda t: _enrich(session, t, names), todo))
-        found = sum(1 for t in todo if any(s.deeplink_tv or "themoviedb" not in s.url for s in t.sources))
-        log.info("JustWatch: collegamenti diretti per %d titoli su %d", found, len(todo))
+    if not todo:
+        return titles
+    try:
+        wanted = {_key(n) for n in names.values()}
+        packages = _post(session, PACKAGES_Q, {"country": "IT"})["packages"]
+        shorts = sorted({p["shortName"] for p in packages if _key(p["clearName"]) in wanted})
+        nodes = _listing(session, shorts)
+    except Exception as e:
+        log.warning("JustWatch non disponibile, collegamenti diretti saltati: %s", e)
+        return titles
+    found = 0
+    for t in todo:
+        kind, tmdb_id = t.id.split(":")[1:3]
+        n = nodes.get(("SHOW" if kind == "tv" else "MOVIE", tmdb_id))
+        if not n:
+            continue
+        hit = False
+        for s in t.sources:
+            if s.family != "platform":
+                continue
+            k = _key(names.get(s.platform, s.platform))
+            web = _first(n.get("web"), k, "standardWebURL")
+            tv = _first(n.get("tv"), k, "deeplinkURL")
+            phone = _first(n.get("phone"), k, "deeplinkURL")
+            s.url, s.deeplink_tv, s.deeplink_phone = web or s.url, tv or s.deeplink_tv, phone or s.deeplink_phone
+            hit = hit or bool(web or tv or phone)
+        found += hit
+    log.info("JustWatch: %d titoli nell'elenco, collegamenti diretti per %d film su %d", len(nodes), found, len(todo))
     return titles
