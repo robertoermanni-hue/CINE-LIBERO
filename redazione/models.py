@@ -19,6 +19,8 @@ class Source:
     subs: list[str]
     downloadable: bool
     query: str | None = None
+    deeplink_tv: str | None = None  # intent:// per l'app Android TV (da JustWatch)
+    deeplink_phone: str | None = None  # intent:// per l'app sul telefono
 
 
 @dataclass

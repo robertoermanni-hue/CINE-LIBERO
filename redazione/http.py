@@ -18,10 +18,18 @@ def make_session() -> requests.Session:
 
 def get_json(session: requests.Session, url: str, params: dict | None = None,
              headers: dict | None = None) -> dict:
+    return _json(session, "GET", url, params=params, headers=headers)
+
+
+def post_json(session: requests.Session, url: str, body: dict, headers: dict | None = None) -> dict:
+    return _json(session, "POST", url, json=body, headers=headers)
+
+
+def _json(session: requests.Session, method: str, url: str, **kwargs) -> dict:
     last: Exception | None = None
     for attempt in range(ATTEMPTS):
         try:
-            r = session.get(url, params=params, headers=headers, timeout=TIMEOUT)
+            r = session.request(method, url, timeout=TIMEOUT, **kwargs)
             if r.status_code not in RETRY_STATUS:
                 r.raise_for_status()
                 return r.json()

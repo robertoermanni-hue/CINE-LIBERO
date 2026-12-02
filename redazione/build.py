@@ -16,6 +16,7 @@ from pathlib import Path
 from .archive import archive_titles
 from .config import Config, load_config
 from .http import make_session
+from .justwatch import enrich_links
 from .linkcheck import drop_dead_direct_links
 from .merge import merge
 from .models import Catalog, Title
@@ -90,7 +91,7 @@ def _previous_count(path: Path | None) -> int:
 
 
 def run(config_dir: Path, out: Path, previous: Path | None, *, tmdb, archive_fn, check_fn,
-        youtube_fn=lambda cfg: []) -> int:
+        youtube_fn=lambda cfg: [], links_fn=lambda titles, names: titles) -> int:
     started = time.monotonic()
     cfg = load_config(config_dir)
     titles = collect_tmdb(tmdb, cfg)
@@ -104,14 +105,19 @@ def run(config_dir: Path, out: Path, previous: Path | None, *, tmdb, archive_fn,
         log.warning("YouTube non disponibile: %s", e)
     titles = check_fn(merge(titles, cfg.registi, cfg.attori, cfg.prioritari))
 
+    platforms = {k: {"name": p.name, "android_package": p.android_package} for k, p in cfg.piattaforme.items()}
+    for key, name in getattr(tmdb, "seen_providers", {}).items():
+        platforms.setdefault(key, {"name": name, "android_package": ""})
+    try:
+        titles = links_fn(titles, {k: v["name"] for k, v in platforms.items()})
+    except Exception as e:
+        log.warning("Collegamenti diretti non disponibili: %s", e)
+
     prev = _previous_count(previous)
     if not titles or (prev and len(titles) < prev * MIN_RATIO):
         log.error("Catalogo troppo piccolo (%d titoli, ieri %d): NON pubblicato", len(titles), prev)
         return 2
 
-    platforms = {k: {"name": p.name, "android_package": p.android_package} for k, p in cfg.piattaforme.items()}
-    for key, name in getattr(tmdb, "seen_providers", {}).items():
-        platforms.setdefault(key, {"name": name, "android_package": ""})
     catalog = Catalog(titles=titles, platforms=platforms, collections=list(cfg.collezioni),
                       people={"registi": cfg.registi, "attori": cfg.attori, "prioritari": cfg.prioritari},
                       generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
@@ -149,7 +155,8 @@ def main(argv: list[str] | None = None) -> int:
     return run(args.config, args.out, args.previous, tmdb=Tmdb(token, session),
                archive_fn=lambda cfg: archive_titles(session, cfg, args.archive_max),
                check_fn=lambda titles: drop_dead_direct_links(titles, session),
-               youtube_fn=lambda cfg: collection_youtube_titles(session, os.environ.get("YOUTUBE_API_KEY"), cfg))
+               youtube_fn=lambda cfg: collection_youtube_titles(session, os.environ.get("YOUTUBE_API_KEY"), cfg),
+               links_fn=lambda titles, names: enrich_links(titles, session, names))
 
 
 if __name__ == "__main__":

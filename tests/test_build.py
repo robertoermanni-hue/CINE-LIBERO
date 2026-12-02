@@ -130,3 +130,19 @@ def test_catalog_contains_user_people_lists(tmp_path):
     (tmp_path / "attori.yaml").write_text("prioritari: [Gian Maria Volonté]\nattori: [Meryl Streep]\n", encoding="utf-8")
     code, out = go(tmp_path, FakeTmdb([1]))
     assert read(out)["people"] == {"registi": [], "attori": ["Meryl Streep"], "prioritari": ["Gian Maria Volonté"]}
+
+
+def test_links_step_receives_titles_and_platform_names(tmp_path):
+    seen = {}
+
+    def links(titles, names):
+        seen["names"] = names
+        titles[0].sources[0].url = "https://www.raiplay.it/programmi/x"
+        return titles
+
+    out = tmp_path / "dist" / "catalogo.json.gz"
+    code = run(write_config(tmp_path), out, None, tmdb=FakeTmdb([1]), archive_fn=lambda cfg: [],
+               check_fn=lambda t: t, links_fn=links)
+    assert code == 0
+    assert seen["names"]["raiplay"] == "RaiPlay" and seen["names"]["tmdb-999"] == "Cineteca Nuova"
+    assert read(out)["titles"][0]["sources"][0]["url"] == "https://www.raiplay.it/programmi/x"
