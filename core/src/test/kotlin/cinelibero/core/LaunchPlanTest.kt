@@ -39,3 +39,51 @@ class LaunchPlanTest {
             LaunchPlan.steps(src("yt:PL1"), c, phoneApps, tv = false).first())
     }
 }
+
+class DeepLinkTest {
+    private val c = sample()
+    private val rai = Source(platform = "raiplay", url = "https://www.raiplay.it/programmi/indagine",
+        deeplinkTv = "intent://androidtv.rainet.it/x#Intent;scheme=raiplaytv;end",
+        deeplinkPhone = "intent://raiplay/x#Intent;scheme=raiplay;end", query = "Indagine")
+    private val apps = mapOf("it.rainet.androidtv" to "RaiPlay")
+
+    @Test fun tvUsesTvDeeplinkFirstThenWebPageInAppThenSearch() {
+        assertEquals(listOf(
+            LaunchStep.OpenIntentUri("intent://androidtv.rainet.it/x#Intent;scheme=raiplaytv;end"),
+            LaunchStep.OpenUrl("https://www.raiplay.it/programmi/indagine", "it.rainet.androidtv"),
+            LaunchStep.SearchInApp("it.rainet.androidtv", "Indagine"),
+            LaunchStep.OpenApp("it.rainet.androidtv", "Indagine")),
+            LaunchPlan.steps(rai, c, apps, tv = true))
+    }
+
+    @Test fun phoneUsesPhoneDeeplinkAndBrowserBeforeOpeningAppHome() {
+        assertEquals(listOf(
+            LaunchStep.OpenIntentUri("intent://raiplay/x#Intent;scheme=raiplay;end"),
+            LaunchStep.OpenUrl("https://www.raiplay.it/programmi/indagine", "it.rainet.androidtv"),
+            LaunchStep.OpenUrl("https://www.raiplay.it/programmi/indagine", null),
+            LaunchStep.SearchInApp("it.rainet.androidtv", "Indagine"),
+            LaunchStep.OpenApp("it.rainet.androidtv", "Indagine")),
+            LaunchPlan.steps(rai, c, apps, tv = false))
+    }
+
+    @Test fun phoneWithoutAppOpensFilmPageInBrowser() {
+        assertEquals(listOf(
+            LaunchStep.OpenIntentUri("intent://raiplay/x#Intent;scheme=raiplay;end"),
+            LaunchStep.OpenUrl("https://www.raiplay.it/programmi/indagine", null),
+            LaunchStep.OpenStore("it.rainet.androidtv", "RaiPlay")),
+            LaunchPlan.steps(rai, c, emptyMap(), tv = false))
+    }
+
+    @Test fun tmdbPageIsNotAFilmPage() {
+        val s = rai.copy(url = "https://www.themoviedb.org/movie/1/watch?locale=IT", deeplinkTv = null, deeplinkPhone = null)
+        assertEquals(listOf(LaunchStep.SearchInApp("it.rainet.androidtv", "Indagine"),
+            LaunchStep.OpenApp("it.rainet.androidtv", "Indagine")), LaunchPlan.steps(s, c, apps, tv = true))
+    }
+
+    @Test fun catalogParsesDeeplinks() {
+        val cat = Catalog.parse("""{"titles":[{"id":"a","title":"A","sources":[{"platform":"raiplay",
+            "deeplink_tv":"intent://tv","deeplink_phone":"intent://ph"}]}]}""")
+        assertEquals("intent://tv", cat.titles[0].sources[0].deeplinkTv)
+        assertEquals("intent://ph", cat.titles[0].sources[0].deeplinkPhone)
+    }
+}

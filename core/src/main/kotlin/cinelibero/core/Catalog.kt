@@ -24,8 +24,13 @@ data class Source(
     val subs: List<String> = emptyList(),
     val downloadable: Boolean = false,
     val query: String? = null,
+    @SerialName("deeplink_tv") val deeplinkTv: String? = null,
+    @SerialName("deeplink_phone") val deeplinkPhone: String? = null,
 ) {
     val isDirect get() = family == "direct"
+
+    /** Pagina del film sulla piattaforma (non la pagina generica di TMDB). */
+    val filmPage: String? get() = url.takeIf { it.startsWith("https://") && "themoviedb.org" !in it }
 }
 
 @Serializable
