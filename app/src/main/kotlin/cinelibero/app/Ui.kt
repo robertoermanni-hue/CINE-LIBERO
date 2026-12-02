@@ -86,7 +86,8 @@ fun CineUi(state: AppState) {
                     Box(Modifier.weight(1f).fillMaxWidth()) { Content(state, tv = false) }
                 }
             }
-            if (state.status.isNotBlank()) {
+            // In basso solo se il catalogo c'è già: altrimenti il messaggio è già al centro dello schermo.
+            if (state.status.isNotBlank() && state.library != null) {
                 Text(state.status, color = Dim, fontSize = 13.sp,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp))
             }
