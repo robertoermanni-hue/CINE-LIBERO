@@ -30,7 +30,10 @@ android {
     buildTypes {
         getByName("debug") { signingConfig = signingConfigs.getByName("personale") }
         getByName("release") {
-            isMinifyEnabled = false
+            // APK più piccolo = download più breve sulla TV (meno interruzioni su reti lente)
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("personale")
         }
     }
