@@ -16,8 +16,6 @@ android {
         targetSdk = 35
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.0.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
-        // Token in sola lettura sul repository privato del catalogo (secret CATALOG_TOKEN).
-        buildConfigField("String", "CATALOG_TOKEN", "\"${System.getenv("CATALOG_TOKEN") ?: ""}\"")
         buildConfigField("String", "CATALOG_REPO", "\"robertoermanni-hue/cine-libero\"")
     }
 
