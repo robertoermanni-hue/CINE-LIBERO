@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>CineLibero su Fire TV</title>
+<style>
+  @page { size: A4; margin: 14mm 14mm 14mm 14mm; }
+  :root { --ink:#1a1a1a; --dim:#5a5a5a; --accent:#c8891c; --soft:#fbf4e6; --line:#e4dccb; }
+  * { box-sizing: border-box; }
+  body { font-family: "DejaVu Sans", Arial, sans-serif; color: var(--ink); font-size: 10.6pt; line-height: 1.42; margin: 0; }
+  header { display:flex; align-items:center; gap:12px; border-bottom: 3px solid var(--accent); padding-bottom: 8px; margin-bottom: 10px; }
+  .logo { width: 40px; height: 40px; background:#141414; border-radius:6px; position:relative; flex:none; }
+  .logo::before { content:""; position:absolute; left:9px; top:9px; width:22px; height:22px; background:#E8B04A; }
+  .logo::after { content:""; position:absolute; left:17px; top:14px; border-left:9px solid #141414; border-top:6px solid transparent; border-bottom:6px solid transparent; }
+  h1 { font-size: 18pt; margin: 0; }
+  .sub { color: var(--dim); font-size: 9.5pt; margin: 2px 0 0; }
+  h2 { font-size: 12.5pt; margin: 14px 0 6px; display:flex; align-items:center; gap:8px; break-after: avoid; }
+  h2 .n { background: var(--accent); color:#fff; border-radius: 50%; width: 22px; height: 22px; display:inline-flex; align-items:center; justify-content:center; font-size: 10.5pt; flex:none; }
+  ol { margin: 0 0 4px; padding-left: 22px; }
+  li { margin: 2px 0; }
+  b.k { background: #f1ece2; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-weight: 700; white-space: nowrap; }
+  .link { font-family: "DejaVu Sans Mono", monospace; font-weight: 700; font-size: 12pt; background: #141414; color: #E8B04A; padding: 3px 8px; border-radius: 4px; text-decoration: none; }
+  a { color: #8a5a00; }
+  .box { background: var(--soft); border-left: 4px solid var(--accent); padding: 7px 10px; margin: 8px 0; border-radius: 3px; break-inside: avoid; }
+  .box.warn { background:#fdeeee; border-left-color:#c0392b; }
+  .box p { margin: 2px 0; }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .small { font-size: 9pt; color: var(--dim); }
+  section { break-inside: avoid; }
+  footer { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 8.5pt; color: var(--dim); }
+  table { border-collapse: collapse; width: 100%; font-size: 9.6pt; }
+  td { border-bottom: 1px solid var(--line); padding: 3px 4px; vertical-align: top; }
+  td:first-child { font-weight: 700; white-space: nowrap; width: 30%; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"></div>
+  <div>
+    <h1>CineLibero su Amazon Fire TV</h1>
+    <p class="sub">Installazione con il solo telecomando · circa 10 minuti · da fare una volta sola</p>
+  </div>
+</header>
+
+<div class="box">
+  <p><b>Ti serve solo questo indirizzo:</b> &nbsp;<a class="link" href="https://tinyurl.com/cinelibero">tinyurl.com/cinelibero</a></p>
+  <p class="small">Tutto minuscolo, senza “.apk” alla fine. Alternativa identica: <a href="https://is.gd/cinelibero">is.gd/cinelibero</a></p>
+</div>
+
+<section>
+<h2><span class="n">1</span>Installa Downloader</h2>
+<ol>
+  <li>Dalla schermata principale vai su <b class="k">🔍 Trova</b> → <b class="k">Cerca</b>.</li>
+  <li>Scrivi <b>Downloader</b> e scegli quella di <b>AFTVnews</b> (icona arancione con freccia).</li>
+  <li>Premi <b class="k">Scarica</b> (o <b class="k">Ottieni</b>) e aspetta la fine. Non aprirla ancora.</li>
+</ol>
+</section>
+
+<section>
+<h2><span class="n">2</span>Permetti a Downloader di installare app</h2>
+<ol>
+  <li>Schermata principale → <b class="k">⚙ Impostazioni</b> (ingranaggio a destra) → <b class="k">La mia Fire TV</b>.</li>
+  <li><b>Se vedi già</b> <b class="k">Opzioni sviluppatore</b>, salta al punto 4.</li>
+  <li><b>Se non la vedi:</b> apri <b class="k">Informazioni</b>, seleziona la prima voce (il nome della chiavetta, es. “Fire TV Stick 4K”) e premi il tasto centrale del telecomando <b>7 volte</b> finché compare “Sei uno sviluppatore”. Poi premi <b class="k">Indietro</b>.</li>
+  <li><b class="k">Opzioni sviluppatore</b> → <b class="k">Installa app sconosciute</b> → <b class="k">Downloader</b> → <b>ON</b>.<br>
+      <span class="small">Su modelli vecchi la voce si chiama “App da origini sconosciute” → ON → Attiva.</span></li>
+</ol>
+</section>
+
+<section>
+<h2><span class="n">3</span>Scarica e installa CineLibero</h2>
+<ol>
+  <li>Apri <b>Downloader</b> (in <b class="k">App</b>, l'icona con i tre quadratini). Alla richiesta di accesso ai file premi <b class="k">Consenti</b>; chiudi eventuali avvisi con <b class="k">OK</b>.</li>
+  <li>Nella scheda <b class="k">Home</b> seleziona la casella dell'indirizzo e scrivi <a class="link" href="https://tinyurl.com/cinelibero">tinyurl.com/cinelibero</a></li>
+  <li>Premi <b class="k">Go</b>. Il file è di circa 2 MB: pochi secondi.</li>
+  <li>Alla domanda “Vuoi installare questa app?” premi <b class="k">Installa</b>, poi <b class="k">Fine</b>.</li>
+  <li>Downloader propone di cancellare il file scaricato: <b class="k">Elimina</b> → <b class="k">Elimina</b>. (Cancella solo il file, non l'app.)</li>
+</ol>
+</section>
+
+<section>
+<h2><span class="n">4</span>Apri CineLibero e mettila in vista</h2>
+<ol>
+  <li>Schermata principale → <b class="k">App</b> (tre quadratini) → CineLibero è in fondo all'elenco.</li>
+  <li>Per spostarla tra le prime: selezionala, premi il tasto <b class="k">☰</b> del telecomando → <b class="k">Sposta</b> → mettila dove vuoi → tasto centrale.</li>
+  <li>Al primo avvio scarica il catalogo (pochi secondi). Poi si apre subito.</li>
+</ol>
+</section>
+
+<div class="grid">
+<section class="box">
+  <p><b>Uso col telecomando</b></p>
+  <table>
+    <tr><td>◀ sinistra</td><td>apre il menu (Cerca, Da vedere, Registi, Attori, Generi…)</td></tr>
+    <tr><td>Frecce</td><td>si muovono tra le schede; la scheda selezionata mostra le fonti</td></tr>
+    <tr><td>Tasto centrale</td><td>apre il dettaglio: fonti, ☆ stella, ＋ Da vedere, ✓ Visto</td></tr>
+    <tr><td>Indietro</td><td>torna alla schermata precedente</td></tr>
+    <tr><td>↗ accanto a una fonte</td><td>apre direttamente il film nell'app della piattaforma</td></tr>
+  </table>
+</section>
+<section class="box warn">
+  <p><b>Se il download si blocca o dà errore</b></p>
+  <ol>
+    <li>Quasi sempre è la rete lenta. Collega la chiavetta all'<b>hotspot del telefono</b>:<br>
+        telefono → <b class="k">Hotspot personale</b> ON; Fire TV → <b class="k">⚙ Impostazioni</b> → <b class="k">Rete</b> → rete del telefono → password.</li>
+    <li>Riapri Downloader → <a href="https://tinyurl.com/cinelibero">tinyurl.com/cinelibero</a> → <b class="k">Go</b>.</li>
+    <li>Finito, torna al Wi-Fi di casa.</li>
+  </ol>
+  <p class="small">“Link doesn't exist”: controlla di aver scritto tutto minuscolo e senza “.apk”.</p>
+</section>
+</div>
+
+<section>
+<h2><span class="n">5</span>Aggiornamenti</h2>
+<p>Quando ti avviso che c'è una nuova versione: Downloader → stesso indirizzo <a class="link" href="https://tinyurl.com/cinelibero">tinyurl.com/cinelibero</a> → <b class="k">Go</b> → <b class="k">Installa</b>. Si installa sopra la vecchia: stelle e “Da vedere” restano. Il catalogo dei film si aggiorna da solo ogni notte.</p>
+</section>
+
+<section class="box">
+  <p><b>Chiavetta Strong (Android TV / Google TV): cosa cambia</b></p>
+  <p>• Punto 1: Downloader si installa dal <b class="k">Play Store</b>.<br>
+     • Punto 2: <b class="k">⚙ Impostazioni</b> → <b class="k">Preferenze dispositivo</b> → <b class="k">Sicurezza e limitazioni</b> → <b class="k">Origini sconosciute</b> → <b class="k">Downloader</b> ON
+       <span class="small">(oppure Impostazioni → App → Sicurezza e limitazioni).</span><br>
+     • Punti 3–5: identici.</p>
+</section>
+
+<footer>
+  CineLibero · app personale · versione pubblicata su
+  <a href="https://github.com/robertoermanni-hue/CINE-LIBERO/releases/tag/app">github.com/robertoermanni-hue/CINE-LIBERO/releases/tag/app</a>
+  · Dati: TMDB. Disponibilità: JustWatch.
+</footer>
+
+</body>
+</html>
