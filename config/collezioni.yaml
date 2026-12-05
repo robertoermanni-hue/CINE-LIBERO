@@ -79,3 +79,35 @@ collezioni:
   # --- Non solo film ---
   Lezioni di cinema (Cineteca di Bologna):
     youtube_film: {canale: "@cinetecabologna", min_minuti: 30, max_video: 900}
+
+  # --- Non solo film (verificati il 5/12/2026: contenuti interi, ufficiali, visibili dall'Italia) ---
+  Opera (OperaVision):
+    youtube_film: {canale: "@operavision", min_minuti: 60, max_minuti: 300, max_video: 1000, escludi: [trailer, teaser, "behind the scenes"]}
+  Concerti (ARTE Concert):
+    youtube_film: {canale: "@arteconcert", min_minuti: 40, max_minuti: 300, max_video: 1000, escludi: [trailer, teaser]}
+  Documentari d'inchiesta (DW):
+    youtube_film: {canale: "@dwdocumentary", min_minuti: 40, max_minuti: 180, max_video: 800}
+  Documentari d'inchiesta (VPRO):
+    youtube_film: {canale: "@vprodocumentary", min_minuti: 40, max_minuti: 180, max_video: 450}
+  Gialli e sceneggiati Rai:
+    da_tenere_docchio:
+      - Le inchieste del commissario Maigret
+      - Nero Wolfe
+      - Il commissario De Vincenzi
+      - Le avventure di Laura Storm
+      - Il segno del comando
+      - Belfagor
+      - La piovra
+      - Il commissario Montalbano
+      - Il giovane Montalbano
+      - L'ispettore Coliandro
+      - Petrosino
+  Inchieste TV italiane:
+    da_tenere_docchio:
+      - Blu notte - Misteri italiani
+      - Report
+      - Presadiretta
+      - Un giorno in pretura
+      - Ulisse - Il piacere della scoperta
+      - Passato e presente
+      - La Grande Storia
