@@ -1,8 +1,8 @@
-<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"></head><body>
-<svg width="432" height="432" viewBox="0 0 108 108"><defs><linearGradient id="beam" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3FA7A0" stop-opacity=".12"/><stop offset=".45" stop-color="#3FA7A0" stop-opacity=".45"/><stop offset="1" stop-color="#E8B04A" stop-opacity=".55"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFEDB8"/><stop offset="1" stop-color="#C98E2C"/></linearGradient></defs>
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"><script src="geom.js"></script></head><body>
+<svg width="432" height="432" viewBox="0 0 108 108"><defs><linearGradient id="beamG" gradientUnits="userSpaceOnUse" x1="42" y1="38" x2="100" y2="100"><stop offset="0" stop-color="#FFF1C9" stop-opacity=".55"/><stop offset=".25" stop-color="#3FA7A0" stop-opacity=".45"/><stop offset="1" stop-color="#E8B04A" stop-opacity=".35"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFEDB8"/><stop offset="1" stop-color="#C98E2C"/></linearGradient></defs>
 <rect width="108" height="108" fill="#0E0E14"/>
-<path d="M44 36 L108 40 L108 108 L24 108 L44 42 Z" fill="url(#beam)"/>
-<g transform="translate(31 33) scale(.36)"><g id="proj">
+<path id="beamPath" fill="url(#beamG)"/>
+<g id="projWrap"><g id="proj">
   <circle cx="0" cy="0" r="8" fill="url(#gold)"/><circle cx="0" cy="0" r="2.2" fill="#0E0E14"/>
   <g stroke="#0E0E14" stroke-width="1.2"><line x1="0" y1="-7" x2="0" y2="-3.2"/><line x1="6" y1="3.5" x2="2.8" y2="1.6"/><line x1="-6" y1="3.5" x2="-2.8" y2="1.6"/></g>
   <circle cx="17" cy="-1" r="9.5" fill="url(#gold)"/><circle cx="17" cy="-1" r="2.6" fill="#0E0E14"/>
@@ -12,4 +12,6 @@
   <path d="M26 12 L35 10 L35 23 L26 21 Z" fill="url(#gold)"/>
   <rect x="2" y="24" width="4" height="7" fill="url(#gold)"/><rect x="14" y="24" width="4" height="7" fill="url(#gold)"/>
 </g></g>
-</svg></body></html>
+<text id="word" x="57" y="67" text-anchor="middle" font-family="Cinzel" font-weight="900" font-size="26" fill="none">CL</text>
+</svg>
+<script>document.fonts.ready.then(()=>beam({lens:[42,40],scale:.33,first:[.5,.62],last:[.6,.33],W:108,H:108,mouth:3}))</script></body></html>
