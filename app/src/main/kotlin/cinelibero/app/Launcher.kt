@@ -33,35 +33,35 @@ class Launcher(private val context: Context) {
     /** [ownTask] = true per le piattaforme che vanno aperte "per conto loro" (es. Rakuten: niente banda nera). */
     /** @return il metodo che ha funzionato (per la diagnostica), oppure null. */
     fun run(steps: List<LaunchStep>, title: String, from: Context, ownTask: Boolean = false): LaunchStep? {
-        // Sempre dall'Activity visibile (vedi start): ownTask resta per compatibilità con il catalogo.
-        for (step in steps) if (tryStep(step, title, from)) return step
+        // ownTask = la piattaforma va aperta nel suo task (es. Rakuten, che altrimenti mostra la banda nera).
+        for (step in steps) if (tryStep(step, title, from, ownTask)) return step
         toast("Impossibile aprire «$title»")
         return null
     }
 
-    private fun tryStep(step: LaunchStep, title: String, from: Context): Boolean = when (step) {
+    private fun tryStep(step: LaunchStep, title: String, from: Context, ownTask: Boolean): Boolean = when (step) {
         is LaunchStep.PlayInApp -> start(Intent(context, PlayerActivity::class.java)
-            .putExtra(PlayerActivity.EXTRA_URL, step.url).putExtra(PlayerActivity.EXTRA_TITLE, title), from)
+            .putExtra(PlayerActivity.EXTRA_URL, step.url).putExtra(PlayerActivity.EXTRA_TITLE, title), from, ownTask)
         is LaunchStep.OpenIntentUri -> {
             // Collegamento diretto (da JustWatch) che apre l'app ufficiale sulla scheda del film.
             val intent = runCatching { Intent.parseUri(step.uri, Intent.URI_INTENT_SCHEME) }.getOrNull()
             intent != null && intent.apply { selector = null }.resolveActivity(context.packageManager) != null &&
-                start(intent, from)
+                start(intent, from, ownTask)
         }
         is LaunchStep.OpenUrl -> start(Intent(Intent.ACTION_VIEW, Uri.parse(step.url)).apply {
             step.pkg?.let { setPackage(it) }
-        }, from)
+        }, from, ownTask)
         is LaunchStep.SearchInApp -> {
             val intent = Intent(Intent.ACTION_SEARCH).setPackage(step.pkg)
                 .putExtra(SearchManager.QUERY, step.query).putExtra("query", step.query)
-            if (intent.resolveActivity(context.packageManager) != null && start(intent, from)) {
+            if (intent.resolveActivity(context.packageManager) != null && start(intent, from, ownTask)) {
                 copy(step.query); true
             } else false
         }
         is LaunchStep.OpenApp -> {
             val pm = context.packageManager
             val intent = pm.getLeanbackLaunchIntentForPackage(step.pkg) ?: pm.getLaunchIntentForPackage(step.pkg)
-            if (intent != null && start(intent, from)) {
+            if (intent != null && start(intent, from, ownTask)) {
                 copy(step.query)
                 toast("Cerca «${step.query}» (titolo copiato)")
                 true
@@ -71,18 +71,17 @@ class Launcher(private val context: Context) {
             val market = if (step.pkg.isNotBlank()) "market://details?id=${step.pkg}"
             else "market://search?q=${Uri.encode(step.name)}"
             toast("${step.name} non è installata: aprila dal Play Store")
-            start(Intent(Intent.ACTION_VIEW, Uri.parse(market)), from)
+            start(Intent(Intent.ACTION_VIEW, Uri.parse(market)), from, ownTask)
         }
     }
 
-    private fun start(intent: Intent, from: Context): Boolean = try {
-        // La piattaforma si apre nel SUO task (NEW_TASK): Android la tiene viva in sottofondo con
-        // login e profilo, e riaprendola riprende da dov'era. La avviamo però dall'Activity visibile
-        // di CineLibero: così, con Indietro dalla piattaforma, si torna a CineLibero.
-        // Il nostro lettore interno invece resta nel nostro task.
+    private fun start(intent: Intent, from: Context, ownTask: Boolean = false): Boolean = try {
+        // Di norma la piattaforma si apre "sopra" CineLibero (stesso task, senza NEW_TASK):
+        // con Indietro si torna a CineLibero, come verificato sulla TV dell'utente.
+        // Eccezione (ownTask, es. Rakuten): task separato, altrimenti la riproduzione esce spostata.
         val external = intent.component?.packageName != from.packageName
-        if (external) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        else if (from !is android.app.Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (from !is android.app.Activity || (external && ownTask)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        else intent.flags = intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK.inv()
         from.startActivity(intent)
         true
     } catch (e: ActivityNotFoundException) { false } catch (e: SecurityException) { false }

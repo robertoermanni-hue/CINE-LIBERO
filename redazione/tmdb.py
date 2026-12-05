@@ -174,6 +174,8 @@ class Tmdb:
                 if prov["provider_id"] in by_id:
                     key, p = by_id[prov["provider_id"]]
                     info = {"start_s": p.start_s, "ads": p.ads, "login": p.login}
+                elif cfg.solo_piattaforme_note:
+                    continue  # piattaforma sconosciuta (spesso solo web, senza app per TV): scartata
                 else:
                     key, info = f"tmdb-{prov['provider_id']}", UNKNOWN_PLATFORM
                     self.seen_providers[key] = prov.get("provider_name", key)

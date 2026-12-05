@@ -211,3 +211,19 @@ def test_discover_collection_by_keyword():
     responses.get(f"{API}/discover/movie", json={"results": [{"id": 11}], "total_pages": 1})
     assert client().discover_collection("movie", Collection(name="S", keywords=["sherlock holmes"])) == [11]
     assert "with_keywords=5555" in responses.calls[1].request.url
+
+
+@responses.activate
+def test_only_known_platforms_when_configured():
+    cfg = Config(registi=[], generi=CFG.generi, piattaforme=CFG.piattaforme, solo_piattaforme_note=True)
+    responses.get(f"{API}/movie/1", json=movie(providers={
+        "link": "l", "free": [{"provider_id": 2782, "provider_name": "Filmtap"}]}))
+    assert client().title("movie", 1, cfg) is None
+
+
+@responses.activate
+def test_known_platform_still_kept_when_configured():
+    cfg = Config(registi=[], generi=CFG.generi, piattaforme=CFG.piattaforme, solo_piattaforme_note=True)
+    responses.get(f"{API}/movie/1", json=movie(providers={
+        "link": "l", "free": [{"provider_id": 2782, "provider_name": "Filmtap"}, {"provider_id": 222, "provider_name": "Rai Play"}]}))
+    assert [s.platform for s in client().title("movie", 1, cfg).sources] == ["raiplay"]

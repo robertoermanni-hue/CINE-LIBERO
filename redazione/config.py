@@ -50,6 +50,7 @@ class Config:
     generi: dict[str, GenreRule]
     piattaforme: dict[str, PlatformInfo]
     escluse_tmdb: list[int] = field(default_factory=list)  # servizi a pagamento da ignorare
+    solo_piattaforme_note: bool = False  # True: solo piattaforme in piattaforme.yaml (con app per TV)
     attori: list[str] = field(default_factory=list)
     prioritari: list[str] = field(default_factory=list)  # attori/registi "primi fra tutti"
     collezioni: dict[str, Collection] = field(default_factory=dict)
@@ -72,6 +73,7 @@ def load_config(path: Path) -> Config:
     piattaforme = {key: PlatformInfo(**info) for key, info in (pdata.get("piattaforme") or {}).items()}
     return Config(registi=[str(r) for r in registi], generi=generi, piattaforme=piattaforme,
                   escluse_tmdb=[int(i) for i in pdata.get("escluse_tmdb") or []],
+                  solo_piattaforme_note=bool(pdata.get("solo_piattaforme_note", False)),
                   attori=[str(a) for a in adata.get("attori") or []],
                   prioritari=[str(a) for a in adata.get("prioritari") or []],
                   collezioni=collezioni)

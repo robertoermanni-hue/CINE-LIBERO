@@ -19,3 +19,8 @@ piattaforme:
 # 119 Amazon Prime Video · 350 Apple TV · 39 Now TV · 1715 Shahid VIP · 315 Hoichoi · 546 WOW Presents Plus
 # 2285 JustWatch TV Free: sito web di canali, sulla TV non apre il film (escluso su richiesta, dic 2026)
 escluse_tmdb: [119, 350, 39, 1715, 315, 546, 2285]
+
+# Solo le piattaforme qui sopra, che hanno un'app per TV. Le altre segnalate da TMDB
+# (Filmtap, Filmzie, Bloodstream, Artiflix, Play2000, FOUND TV, CaixaForum+, Takflix...)
+# sono siti web senza app per TV: sulla chiavetta non si aprirebbero.
+solo_piattaforme_note: true
