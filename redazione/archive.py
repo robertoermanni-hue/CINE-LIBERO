@@ -76,11 +76,22 @@ def _best_mp4(files: list[dict]) -> dict | None:
 
 
 def archive_titles(session, cfg: Config, max_items: int = 2000) -> list[Title]:
+    return _search(session, QUERY, max_items, lambda doc: _title(session, doc, cfg))
+
+
+def archive_collection(session, coll_cfg: dict, collection: str) -> list[Title]:
+    """Raccolta tematica (es. cartoni classici): nessun filtro di genere, stesse regole sul pubblico dominio."""
+    query = f"({coll_cfg['query']}) AND mediatype:movies AND year:[1890 TO 1963]"
+    return _search(session, query, coll_cfg.get("max_items", 500),
+                   lambda doc: _title(session, doc, None, collection))
+
+
+def _search(session, query: str, max_items: int, make) -> list[Title]:
     titles: list[Title] = []
     page, seen = 1, 0
     while seen < max_items:
         data = get_json(session, SEARCH, params={
-            "q": QUERY, "fl[]": ["identifier", "title", "year", "subject"],
+            "q": query, "fl[]": ["identifier", "title", "year", "subject"],
             "rows": PAGE_ROWS, "page": page, "output": "json"})
         docs = data.get("response", {}).get("docs", [])
         if not docs:
@@ -88,7 +99,7 @@ def archive_titles(session, cfg: Config, max_items: int = 2000) -> list[Title]:
         for doc in docs[: max_items - seen]:
             seen += 1
             try:
-                t = _title(session, doc, cfg)
+                t = make(doc)
             except Exception as e:  # un elemento rotto non ferma il resto
                 log.warning("Internet Archive %s saltato: %s", doc.get("identifier"), e)
                 continue
@@ -100,10 +111,10 @@ def archive_titles(session, cfg: Config, max_items: int = 2000) -> list[Title]:
     return titles
 
 
-def _title(session, doc: dict, cfg: Config) -> Title | None:
+def _title(session, doc: dict, cfg: Config | None, collection: str | None = None) -> Title | None:
     ident = doc["identifier"]
-    genres = _genres(_as_list(doc.get("subject")), cfg)
-    if not genres:
+    genres = _genres(_as_list(doc.get("subject")), cfg) if cfg else []
+    if cfg and not genres:
         return None
     m = get_json(session, f"{METADATA}/{ident}")
     best = _best_mp4(m.get("files", []))
@@ -124,7 +135,19 @@ def _title(session, doc: dict, cfg: Config) -> Title | None:
         year=int(year) if year.isdigit() else None,
         directors=_as_list(md.get("director")), countries=[], runtime_min=_minutes(md.get("runtime")),
         genres=genres, subject=shorten(re.sub(r"<[^>]+>", " ", _first(md.get("description")))),
-        subject_source="archive",
+        subject_source="archive", collections=[collection] if collection else [],
         sources=[Source(platform="archive", family="direct", url=f"{DOWNLOAD}/{ident}/{quote(best['name'])}",
                         start_s=2, ads="none", login=False, lang=lang, subs=[], downloadable=True)],
     )
+
+
+def archive_all(session, cfg: Config, max_items: int = 2000) -> list[Title]:
+    """Film per genere + raccolte tematiche delle sezioni (config/collezioni.yaml, chiave 'archive')."""
+    out = archive_titles(session, cfg, max_items)
+    for c in cfg.collezioni.values():
+        if c.archive:
+            try:
+                out += archive_collection(session, c.archive, c.name)
+            except Exception as e:
+                log.warning("Internet Archive, raccolta %s non disponibile: %s", c.name, e)
+    return out

@@ -122,3 +122,7 @@ collezioni:
       - {canale: "@pingu", min_minuti: 6, max_minuti: 130, max_video: 300, escludi: [live, trailer, shorts]}
       - {canale: "@pinkpanther", min_minuti: 6, max_minuti: 130, max_video: 300, escludi: [live, trailer, shorts]}
       - {canale: "@popeyeandfriendsofficial", min_minuti: 6, max_minuti: 130, max_video: 300, escludi: [live, trailer]}
+
+  # --- Internet Archive: cartoni classici di pubblico dominio (Fleischer, Betty Boop, Felix...), si vedono dentro l'app ---
+  Cartoni classici (pubblico dominio):
+    archive: {query: "collection:(classic_cartoons OR animationandcartoons)", max_items: 600}

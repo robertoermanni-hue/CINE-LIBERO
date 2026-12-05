@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .archive import archive_titles
+from .archive import archive_all
 from .config import Config, load_config
 from .http import make_session
 from .justwatch import enrich_links
@@ -154,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     session = make_session()
     return run(args.config, args.out, args.previous, tmdb=Tmdb(token, session),
-               archive_fn=lambda cfg: archive_titles(session, cfg, args.archive_max),
+               archive_fn=lambda cfg: archive_all(session, cfg, args.archive_max),
                check_fn=lambda titles: drop_dead_direct_links(titles, session),
                youtube_fn=lambda cfg: collection_youtube_titles(session, os.environ.get("YOUTUBE_API_KEY"), cfg),
                links_fn=lambda titles, names: enrich_links(titles, session, names))

@@ -125,3 +125,29 @@ def test_unmapped_foreign_language_counts_as_foreign():
     search({"identifier": "pt", "title": "Filme", "year": 1950, "subject": "drama"})
     meta("pt", [{"name": "p.mp4", "size": "10"}], language="Portuguese")
     assert archive_titles(http.make_session(), CFG) == []
+
+
+@responses.activate
+def test_archive_collection_cartoons_without_genre_and_with_year_rule():
+    from redazione.archive import archive_collection
+    search({"identifier": "popeye1938", "title": "Popeye - Mutiny Ain't Nice (1938)", "year": 1938, "subject": "cartoon"},
+           {"identifier": "modern", "title": "Cartone recente (1999)", "year": 1999, "subject": "cartoon"})
+    meta("popeye1938", [{"name": "p.mp4", "size": "10"}], runtime="00:06:30")
+    meta("modern", [{"name": "m.mp4", "size": "10"}])
+    out = archive_collection(http.make_session(), {"query": "collection:classic_cartoons", "max_items": 50},
+                             "Cartoni classici (pubblico dominio)")
+    assert [t.id for t in out] == ["ia:popeye1938"]
+    t = out[0]
+    assert t.collections == ["Cartoni classici (pubblico dominio)"] and t.year == 1938
+    assert t.sources[0].family == "direct"
+
+
+def test_archive_all_adds_collections(monkeypatch):
+    from redazione import archive
+    from redazione.config import Collection
+    monkeypatch.setattr(archive, "archive_titles", lambda s, cfg, n: ["film"])
+    monkeypatch.setattr(archive, "archive_collection", lambda s, c, name: [f"{name}:{c['query']}"])
+    cfg = Config(registi=[], piattaforme={}, generi={}, collezioni={
+        "Cartoni": Collection(name="Cartoni", archive={"query": "collection:classic_cartoons"}),
+        "Altro": Collection(name="Altro")})
+    assert archive.archive_all(None, cfg, 10) == ["film", "Cartoni:collection:classic_cartoons"]
