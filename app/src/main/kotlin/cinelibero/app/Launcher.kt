@@ -29,7 +29,11 @@ class Launcher(private val context: Context) {
         return out
     }
 
-    fun run(steps: List<LaunchStep>, title: String) {
+    /** Contesto da cui avviare: l'Activity visibile (la piattaforma resta "sopra" CineLibero). */
+    private var starter: Context = context
+
+    fun run(steps: List<LaunchStep>, title: String, from: Context) {
+        starter = from
         for (step in steps) if (tryStep(step, title)) return
         toast("Impossibile aprire «$title»")
     }
@@ -40,6 +44,7 @@ class Launcher(private val context: Context) {
         is LaunchStep.OpenIntentUri -> {
             // Collegamento diretto (da JustWatch) che apre l'app ufficiale sulla scheda del film.
             val intent = runCatching { Intent.parseUri(step.uri, Intent.URI_INTENT_SCHEME) }.getOrNull()
+            intent?.flags = (intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_NEW_TASK.inv() // resta sopra CineLibero
             intent != null && intent.apply { selector = null }.resolveActivity(context.packageManager) != null &&
                 start(intent)
         }
@@ -71,7 +76,11 @@ class Launcher(private val context: Context) {
     }
 
     private fun start(intent: Intent): Boolean = try {
-        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
+        // Da un'Activity si avvia SENZA nuovo task: così, premendo Indietro nella piattaforma,
+        // Android torna a CineLibero invece che alla schermata iniziale della TV.
+        if (starter is android.app.Activity) starter.startActivity(intent)
+        else starter.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
     } catch (e: ActivityNotFoundException) { false } catch (e: SecurityException) { false }
 
     private fun copy(text: String) {

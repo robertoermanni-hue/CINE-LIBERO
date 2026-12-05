@@ -2,13 +2,16 @@ package cinelibero.app
 
 import android.app.Application
 import android.content.Context
+import android.content.Context as Ctx
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import cinelibero.core.ExitGuard
 import cinelibero.core.Library
+import cinelibero.core.Navigator
 import cinelibero.core.LaunchPlan
 import cinelibero.core.Source
 import cinelibero.core.Title
@@ -40,6 +43,8 @@ sealed interface Screen {
 
 enum class NameKind { Directors, Actors, Genres, Collections }
 
+val HOME: Screen = Screen.Titles("Tutti", Section.All)
+
 class AppState(app: Application) : AndroidViewModel(app) {
     private val repo = CatalogRepository(app)
     private val prefs = app.getSharedPreferences("cinelibero", Context.MODE_PRIVATE)
@@ -50,8 +55,13 @@ class AppState(app: Application) : AndroidViewModel(app) {
     var watchlist by mutableStateOf(Watchlist.fromJson(prefs.getString("watchlist", "") ?: "")); private set
     var density by mutableStateOf(prefs.getInt("density", 8)); private set
     var query by mutableStateOf("")
-    val stack = mutableStateListOf<Screen>(Screen.Titles("Tutti", Section.All))
-    val current: Screen get() = stack.last()
+
+    // Navigazione: la home ("Tutti") resta sempre sotto; da lì Indietro esce (con conferma).
+    private val nav = Navigator<Screen>(HOME)
+    var current by mutableStateOf<Screen>(HOME); private set
+    val exitGuard = ExitGuard(2000)
+    // Scorrimento di ogni lista, conservato mentre si apre un dettaglio o un'altra app.
+    private val gridStates = HashMap<Screen, LazyGridState>()
 
     init {
         viewModelScope.launch {
@@ -60,7 +70,6 @@ class AppState(app: Application) : AndroidViewModel(app) {
             if (cached != null) {
                 library = withContext(Dispatchers.Default) { Library(cached) }
                 status = ""
-                if (watchlist.toWatch.isNotEmpty()) stack[0] = Screen.Titles("Da vedere", Section.ToWatch)
             }
             refresh(silent = cached != null)
         }
@@ -110,13 +119,29 @@ class AppState(app: Application) : AndroidViewModel(app) {
 
     fun title(id: String): Title? = library?.catalog?.titles?.firstOrNull { it.id == id }
 
-    fun go(screen: Screen) { stack.add(screen) }
-    fun goRoot(screen: Screen) { stack.clear(); stack.add(screen) }
-    fun back(): Boolean = if (stack.size > 1) { stack.removeAt(stack.lastIndex); true } else false
+    fun go(screen: Screen) { nav.go(screen); current = nav.current }
+    fun goRoot(screen: Screen) {
+        gridStates.remove(screen) // voce del menu: la sezione riparte dall'inizio
+        nav.goRoot(screen); current = nav.current
+    }
+    /** @return false se si è sulla home: allora Indietro significa uscire. */
+    fun back(): Boolean = nav.back().also { current = nav.current }
 
-    fun open(t: Title, s: Source) {
+    fun gridState(screen: Screen): LazyGridState = gridStates.getOrPut(screen) { LazyGridState() }
+    fun savePosition(screen: Screen, index: Int, id: String) = nav.savePosition(screen, index, id)
+    fun savedFocus(screen: Screen): String? = nav.position(screen)?.focusedId
+
+    /** Nuova ricerca: si riparte dall'inizio dei risultati. */
+    fun updateQuery(text: String) {
+        query = text
+        nav.clearPosition(Screen.Search)
+        gridStates.remove(Screen.Search)
+    }
+
+    /** [from] = l'Activity visibile: la piattaforma si apre sopra CineLibero e Indietro ci riporta qui. */
+    fun open(t: Title, s: Source, from: Ctx) {
         val lib = library ?: return
-        launcher.run(LaunchPlan.steps(s, lib.catalog, launcher.installedApps(), launcher.isTv, t.title), t.title)
+        launcher.run(LaunchPlan.steps(s, lib.catalog, launcher.installedApps(), launcher.isTv, t.title), t.title, from)
     }
 
     fun warmUp(t: Title) {

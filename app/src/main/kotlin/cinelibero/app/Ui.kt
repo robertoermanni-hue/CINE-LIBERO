@@ -1,5 +1,7 @@
 package cinelibero.app
 
+import android.app.Activity
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -47,6 +49,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import kotlinx.coroutines.delay
 import cinelibero.core.Texts
 import cinelibero.core.Title
 
@@ -75,7 +83,14 @@ private val MENU = listOf(
 @Composable
 fun CineUi(state: AppState) {
     MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Bg, surface = CardBg)) {
-        BackHandler(enabled = state.stack.size > 1) { state.back() }
+        val activity = LocalContext.current as? Activity
+        // Indietro: torna alla schermata precedente; dalla home esce solo con due pressioni ravvicinate.
+        BackHandler(enabled = true) {
+            if (!state.back()) {
+                if (state.exitGuard.pressed(System.currentTimeMillis())) activity?.finish()
+                else Toast.makeText(activity, "Premi di nuovo Indietro per uscire", Toast.LENGTH_SHORT).show()
+            }
+        }
         // safeDrawingPadding: niente sotto l'orologio/batteria in alto né sotto i tasti in basso.
         Box(Modifier.fillMaxSize().background(Bg).safeDrawingPadding()) {
             if (state.launcher.isTv) {
@@ -144,7 +159,7 @@ private fun TopMenu(state: AppState) {
 @Composable
 private fun Content(state: AppState, tv: Boolean) {
     when (val screen = state.current) {
-        is Screen.Titles -> TitlesScreen(state, screen.label, state.titles(screen.section), tv)
+        is Screen.Titles -> TitlesScreen(state, screen, state.titles(screen.section), tv)
         is Screen.Names -> NamesScreen(state, screen, tv)
         is Screen.Detail -> state.title(screen.id)?.let { DetailScreen(state, it) }
         Screen.Search -> SearchScreen(state, tv)
@@ -162,40 +177,56 @@ private fun Header(text: String, count: Int? = null) {
 }
 
 @Composable
-private fun TitlesScreen(state: AppState, label: String, titles: List<Title>, tv: Boolean) {
+private fun TitlesScreen(state: AppState, screen: Screen.Titles, titles: List<Title>, tv: Boolean) {
     Column(Modifier.fillMaxSize()) {
-        Header(label, titles.size)
+        Header(screen.label, titles.size)
         if (titles.isEmpty()) {
             Text(if (state.library == null) state.status else "Nessun titolo qui, per ora.",
                 color = Dim, modifier = Modifier.padding(16.dp))
         } else {
-            TitleGrid(state, titles, tv)
+            TitleGrid(state, screen, titles, tv)
         }
     }
 }
 
 @Composable
-private fun TitleGrid(state: AppState, titles: List<Title>, tv: Boolean) {
-    val first = remember(titles) { FocusRequester() }
+private fun TitleGrid(state: AppState, screen: Screen, titles: List<Title>, tv: Boolean, autoFocus: Boolean = true) {
+    // Lo stato di scorrimento vive in AppState: tornando dal dettaglio (o da un'altra app)
+    // la lista è dov'era e il cursore torna sulla scheda da cui eri partito.
+    val gridState = state.gridState(screen)
+    val savedId = state.savedFocus(screen)
+    val targetIndex = titles.indexOfFirst { it.id == savedId }.takeIf { it >= 0 } ?: 0
+    val target = remember(screen, titles) { FocusRequester() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val rows = (state.density / 2).coerceAtLeast(2)
         val cardHeight = if (tv) (maxHeight - 8.dp * rows) / rows else 150.dp
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Fixed(if (tv) 2 else 1),
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             itemsIndexed(titles, key = { _, t -> t.id }) { i, t ->
-                TitleCard(state, t, cardHeight, if (i == 0) Modifier.focusRequester(first) else Modifier)
+                TitleCard(state, t, cardHeight,
+                    if (i == targetIndex) Modifier.focusRequester(target) else Modifier,
+                    onFocused = { state.savePosition(screen, i, t.id) })
             }
         }
     }
-    if (tv) LaunchedEffect(titles) { runCatching { first.requestFocus() } }
+    if (tv && autoFocus) LaunchedEffect(screen, titles.size) {
+        if (gridState.firstVisibleItemIndex > targetIndex ||
+            gridState.layoutInfo.visibleItemsInfo.none { it.index == targetIndex }) {
+            gridState.scrollToItem(targetIndex)
+        }
+        delay(50) // un frame per comporre la scheda prima di darle il cursore
+        runCatching { target.requestFocus() }
+    }
 }
 
 @Composable
-private fun TitleCard(state: AppState, t: Title, height: androidx.compose.ui.unit.Dp, extra: Modifier) {
+private fun TitleCard(state: AppState, t: Title, height: androidx.compose.ui.unit.Dp, extra: Modifier,
+                      onFocused: () -> Unit = {}) {
     val catalog = state.library?.catalog ?: return
     var focused by remember { mutableStateOf(false) }
     val seen = state.watchlist.isSeen(t.id)
@@ -205,7 +236,7 @@ private fun TitleCard(state: AppState, t: Title, height: androidx.compose.ui.uni
             .border(2.dp, if (focused) Accent else Color.Transparent, RoundedCornerShape(6.dp))
             .onFocusChanged {
                 focused = it.isFocused
-                if (it.isFocused) state.warmUp(t)
+                if (it.isFocused) { state.warmUp(t); onFocused() }
             }
             .clickable { state.go(Screen.Detail(t.id)) }
             .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -235,10 +266,14 @@ private fun Small(text: String, color: Color) {
 @Composable
 private fun NamesScreen(state: AppState, screen: Screen.Names, tv: Boolean) {
     val names = state.names(screen.kind)
-    val first = remember(names) { FocusRequester() }
+    val gridState = state.gridState(screen)
+    val savedName = state.savedFocus(screen)
+    val targetIndex = names.indexOfFirst { it.first == savedName }.takeIf { it >= 0 } ?: 0
+    val first = remember(screen, names) { FocusRequester() }
     Column(Modifier.fillMaxSize()) {
         Header(screen.label, names.size)
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Fixed(if (tv) 3 else 1),
             contentPadding = PaddingValues(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -253,18 +288,24 @@ private fun NamesScreen(state: AppState, screen: Screen.Names, tv: Boolean) {
                 }
                 OutlinedButton(
                     onClick = { state.go(Screen.Titles(name, section)) },
-                    modifier = (if (i == 0) Modifier.focusRequester(first) else Modifier).fillMaxWidth(),
+                    modifier = (if (i == targetIndex) Modifier.focusRequester(first) else Modifier).fillMaxWidth()
+                        .onFocusChanged { if (it.isFocused) state.savePosition(screen, i, name) },
                 ) { Text("$name  ($count)", color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
     }
-    if (tv) LaunchedEffect(names) { runCatching { first.requestFocus() } }
+    if (tv) LaunchedEffect(screen, names.size) {
+        if (gridState.layoutInfo.visibleItemsInfo.none { it.index == targetIndex }) gridState.scrollToItem(targetIndex)
+        delay(50)
+        runCatching { first.requestFocus() }
+    }
 }
 
 @Composable
 private fun DetailScreen(state: AppState, t: Title) {
     val catalog = state.library?.catalog ?: return
     val first = remember(t.id) { FocusRequester() }
+    val context = LocalContext.current
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentPadding = PaddingValues(vertical = 16.dp)) {
         item {
             Text(t.title.uppercase(), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -280,7 +321,7 @@ private fun DetailScreen(state: AppState, t: Title) {
         items(t.sources.size) { i ->
             val s = t.sources[i]
             Button(
-                onClick = { state.open(t, s) },
+                onClick = { state.open(t, s, context) },
                 modifier = (if (i == 0) Modifier.focusRequester(first) else Modifier).fillMaxWidth().padding(vertical = 3.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = CardBg),
             ) { Text("▶  " + Texts.sourceLine(s, catalog), color = Color.White, fontSize = 15.sp) }
@@ -306,17 +347,24 @@ private fun DetailScreen(state: AppState, t: Title) {
 @Composable
 private fun SearchScreen(state: AppState, tv: Boolean) {
     val results = remember(state.query, state.library) { state.library?.search(state.query).orEmpty() }
+    val field = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     Column(Modifier.fillMaxSize()) {
         OutlinedTextField(
-            value = state.query, onValueChange = { state.query = it },
+            value = state.query, onValueChange = { state.updateQuery(it) },
             label = { Text("Titolo, regista o attore") }, singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+            modifier = Modifier.fillMaxWidth().padding(12.dp).focusRequester(field),
         )
         if (state.query.isNotBlank()) {
             Header("Risultati", results.size)
-            TitleGrid(state, results, tv)
+            // autoFocus = false: mentre scrivi il cursore resta nella casella;
+            // ai risultati ci scendi tu con la freccia ▼.
+            TitleGrid(state, Screen.Search, results, tv, autoFocus = state.savedFocus(Screen.Search) != null)
         }
     }
+    LaunchedEffect(Unit) { if (state.savedFocus(Screen.Search) == null) runCatching { field.requestFocus() } }
 }
 
 @Composable

@@ -16,4 +16,5 @@ piattaforme:
 
 # Servizi che TMDB segna come "con pubblicità" ma che richiedono un abbonamento: esclusi.
 # 119 Amazon Prime Video · 350 Apple TV · 39 Now TV · 1715 Shahid VIP · 315 Hoichoi · 546 WOW Presents Plus
-escluse_tmdb: [119, 350, 39, 1715, 315, 546]
+# 2285 JustWatch TV Free: sito web di canali, sulla TV non apre il film (escluso su richiesta, dic 2026)
+escluse_tmdb: [119, 350, 39, 1715, 315, 546, 2285]
