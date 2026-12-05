@@ -53,6 +53,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.text.KeyboardActions
@@ -93,6 +96,14 @@ private val MENU = listOf(
 
 @Composable
 fun CineUi(state: AppState) {
+    // Schermata d'avvio "CineLibero · by Roberto Ermanni": un secondo, una volta per apertura.
+    var splash by remember { mutableStateOf(!state.splashShown) }
+    if (splash) {
+        Image(painterResource(R.drawable.splash), contentDescription = "CineLibero by Roberto Ermanni",
+            contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().background(Color(0xFF0E0E14)))
+        LaunchedEffect(Unit) { delay(1200); state.splashShown = true; splash = false }
+        return
+    }
     MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Bg, surface = CardBg)) {
         val activity = LocalContext.current as? Activity
         // Indietro: torna alla schermata precedente; dalla home esce solo con due pressioni ravvicinate.

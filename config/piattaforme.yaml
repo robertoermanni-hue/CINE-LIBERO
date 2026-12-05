@@ -6,7 +6,7 @@ piattaforme:
   mediaset:  {name: Mediaset Infinity, tmdb_provider_ids: [359], start_s: 12, ads: breaks, login: true,  android_package: it.mediaset.infinitytv}
   la7:       {name: La7,               tmdb_provider_ids: [],    start_s: 10, ads: breaks, login: false, android_package: it.la7.tv}
   pluto:     {name: Pluto TV,          tmdb_provider_ids: [300], start_s: 6,  ads: breaks, login: false, android_package: tv.pluto.android}
-  rakuten:   {name: Rakuten TV,        tmdb_provider_ids: [35],  start_s: 10, ads: short,  login: true,  android_package: tv.wuaki}
+  rakuten:   {name: Rakuten TV,        tmdb_provider_ids: [35],  start_s: 10, ads: short,  login: true,  android_package: tv.wuaki, nuovo_task: true}  # aperta "per conto suo": evita la banda nera in riproduzione
   plex:      {name: Plex,              tmdb_provider_ids: [538], start_s: 8,  ads: breaks, login: true,  android_package: com.plexapp.android}
   serially:  {name: Serially,          tmdb_provider_ids: [696], start_s: 10, ads: breaks, login: true,  android_package: ""}
   arte:      {name: Arte,              tmdb_provider_ids: [234], start_s: 6,  ads: none,   login: false, android_package: tv.arte.plus7}

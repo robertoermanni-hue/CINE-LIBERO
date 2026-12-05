@@ -66,7 +66,7 @@ def test_build_writes_gzip_catalog(tmp_path):
     assert code == 0
     cat = read(out)
     assert cat["version"] == 1 and len(cat["titles"]) == 3
-    assert cat["platforms"]["raiplay"] == {"name": "RaiPlay", "android_package": "it.rai"}
+    assert cat["platforms"]["raiplay"] == {"name": "RaiPlay", "android_package": "it.rai", "new_task": False}
     assert cat["platforms"]["tmdb-999"]["name"] == "Cineteca Nuova"
 
 
@@ -153,3 +153,14 @@ def test_youtube_film_collections_reach_the_catalog(tmp_path):
         "collezioni:\n  Archivio operaio:\n    youtube_film: {canale: '@aamodaamod', min_minuti: 40}\n", encoding="utf-8")
     from redazione.config import load_config
     assert load_config(write_config(tmp_path)).collezioni["Archivio operaio"].youtube_film["canale"] == "@aamodaamod"
+
+
+def test_platform_new_task_flag_reaches_catalog(tmp_path):
+    write_config(tmp_path)
+    (tmp_path / "piattaforme.yaml").write_text(
+        "piattaforme:\n  rakuten: {name: Rakuten TV, tmdb_provider_ids: [35], start_s: 10, ads: short,"
+        " login: true, android_package: tv.wuaki, nuovo_task: true}\n", encoding="utf-8")
+    out = tmp_path / "dist" / "c.json.gz"
+    run(tmp_path, out, None, tmdb=FakeTmdb([1]), archive_fn=lambda c: [], check_fn=lambda t: t)
+    p = read(out)["platforms"]["rakuten"]
+    assert p["new_task"] is True and p["name"] == "Rakuten TV"

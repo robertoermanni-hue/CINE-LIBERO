@@ -30,3 +30,11 @@ class CatalogTest {
         assertTrue(c.titles.isEmpty())
     }
 }
+
+class PlatformFlagTest {
+    @Test fun newTaskFlagParsedAndDefaultsFalse() {
+        val c = Catalog.parse("""{"platforms":{"rakuten":{"name":"Rakuten TV","new_task":true},"raiplay":{"name":"RaiPlay"}}}""")
+        assertEquals(true, c.platforms["rakuten"]!!.newTask)
+        assertEquals(false, c.platforms["raiplay"]!!.newTask)
+    }
+}

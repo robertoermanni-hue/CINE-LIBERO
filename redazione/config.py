@@ -22,6 +22,7 @@ class PlatformInfo:
     ads: str
     login: bool
     android_package: str
+    nuovo_task: bool = False  # True: aprila "per conto suo" (es. Rakuten: altrimenti banda nera)
 
 
 @dataclass

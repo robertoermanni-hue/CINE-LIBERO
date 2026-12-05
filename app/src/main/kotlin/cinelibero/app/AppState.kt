@@ -55,6 +55,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
     var watchlist by mutableStateOf(Watchlist.fromJson(prefs.getString("watchlist", "") ?: "")); private set
     var density by mutableStateOf(prefs.getInt("density", 8)); private set
     var query by mutableStateOf("")
+    var splashShown = false // la schermata d'avvio non si ripete tornando da un'altra app
 
     // Navigazione: la home ("Tutti") resta sempre sotto; da lì Indietro esce (con conferma).
     private val nav = Navigator<Screen>(HOME)
@@ -141,7 +142,8 @@ class AppState(app: Application) : AndroidViewModel(app) {
     /** [from] = l'Activity visibile: la piattaforma si apre sopra CineLibero e Indietro ci riporta qui. */
     fun open(t: Title, s: Source, from: Ctx) {
         val lib = library ?: return
-        launcher.run(LaunchPlan.steps(s, lib.catalog, launcher.installedApps(), launcher.isTv, t.title), t.title, from)
+        val ownTask = lib.catalog.platforms[s.platform]?.newTask == true
+        launcher.run(LaunchPlan.steps(s, lib.catalog, launcher.installedApps(), launcher.isTv, t.title), t.title, from, ownTask)
     }
 
     fun warmUp(t: Title) {

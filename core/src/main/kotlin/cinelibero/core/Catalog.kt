@@ -7,7 +7,11 @@ import kotlinx.serialization.json.Json
 private val json = Json { ignoreUnknownKeys = true; explicitNulls = false; coerceInputValues = true }
 
 @Serializable
-data class Platform(val name: String = "", @SerialName("android_package") val androidPackage: String = "")
+data class Platform(
+    val name: String = "",
+    @SerialName("android_package") val androidPackage: String = "",
+    @SerialName("new_task") val newTask: Boolean = false, // true: si apre "per conto suo" (es. Rakuten)
+)
 
 @Serializable
 data class Episodes(val from: Int = 1, val to: Int = 0, val total: Int? = null)
