@@ -33,8 +33,8 @@ class Launcher(private val context: Context) {
     /** [ownTask] = true per le piattaforme che vanno aperte "per conto loro" (es. Rakuten: niente banda nera). */
     /** @return il metodo che ha funzionato (per la diagnostica), oppure null. */
     fun run(steps: List<LaunchStep>, title: String, from: Context, ownTask: Boolean = false): LaunchStep? {
-        val starter = if (ownTask) from.applicationContext else from // non-Activity = nuovo task
-        for (step in steps) if (tryStep(step, title, starter)) return step
+        // Sempre dall'Activity visibile (vedi start): ownTask resta per compatibilità con il catalogo.
+        for (step in steps) if (tryStep(step, title, from)) return step
         toast("Impossibile aprire «$title»")
         return null
     }
@@ -45,7 +45,6 @@ class Launcher(private val context: Context) {
         is LaunchStep.OpenIntentUri -> {
             // Collegamento diretto (da JustWatch) che apre l'app ufficiale sulla scheda del film.
             val intent = runCatching { Intent.parseUri(step.uri, Intent.URI_INTENT_SCHEME) }.getOrNull()
-            intent?.flags = (intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_NEW_TASK.inv() // resta sopra CineLibero
             intent != null && intent.apply { selector = null }.resolveActivity(context.packageManager) != null &&
                 start(intent, from)
         }
@@ -77,12 +76,14 @@ class Launcher(private val context: Context) {
     }
 
     private fun start(intent: Intent, from: Context): Boolean = try {
-        // Da un'Activity si avvia SENZA nuovo task: così, premendo Indietro nella piattaforma,
-        // Android torna a CineLibero invece che alla schermata iniziale della TV.
-        if (from is android.app.Activity) {
-            intent.flags = intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK.inv()
-            from.startActivity(intent)
-        } else from.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        // La piattaforma si apre nel SUO task (NEW_TASK): Android la tiene viva in sottofondo con
+        // login e profilo, e riaprendola riprende da dov'era. La avviamo però dall'Activity visibile
+        // di CineLibero: così, con Indietro dalla piattaforma, si torna a CineLibero.
+        // Il nostro lettore interno invece resta nel nostro task.
+        val external = intent.component?.packageName != from.packageName
+        if (external) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        else if (from !is android.app.Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        from.startActivity(intent)
         true
     } catch (e: ActivityNotFoundException) { false } catch (e: SecurityException) { false }
 

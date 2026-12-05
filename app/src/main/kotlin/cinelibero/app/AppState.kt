@@ -151,7 +151,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
         if (showHow && used != null) {
             val pkg = when (used) { is LaunchStep.OpenUrl -> used.pkg; is LaunchStep.SearchInApp -> used.pkg; is LaunchStep.OpenApp -> used.pkg; else -> null }
             android.widget.Toast.makeText(getApplication(), "${lib.catalog.platformName(s.platform)}: ${used.label}" +
-                (pkg?.let { " · $it" } ?: "") + if (ownTask) " · task separato" else "", android.widget.Toast.LENGTH_LONG).show()
+                (pkg?.let { " · $it" } ?: ""), android.widget.Toast.LENGTH_LONG).show()
         }
     }
 
