@@ -39,7 +39,7 @@ class Collection:
     youtube_escludi: list[str] = field(default_factory=list)  # parole: playlist da scartare
     keywords: list[str] = field(default_factory=list)  # parole chiave TMDB (es. "sherlock holmes")
     solo_serie: bool = False
-    youtube_film: dict | None = None  # film interi da un canale: {canale, min_minuti, lingua, max_video}
+    youtube_film: dict | list | None = None  # un canale (dict) o più canali (lista)  # film interi da un canale: {canale, min_minuti, lingua, max_video}
 
 
 @dataclass

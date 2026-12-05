@@ -125,11 +125,12 @@ def collection_youtube_titles(session, key: str | None, cfg: Config) -> list[Tit
                 out += youtube_titles(session, key, handle, c.name, c.youtube_escludi)
             except Exception as e:
                 log.warning("YouTube %s non disponibile: %s", handle, e)
-        if c.youtube_film:
+        canali = c.youtube_film if isinstance(c.youtube_film, list) else [c.youtube_film] if c.youtube_film else []
+        for film_cfg in canali:  # una sezione può raccogliere più canali
             try:
-                out += youtube_films(session, key, c.youtube_film, c.name)
+                out += youtube_films(session, key, film_cfg, c.name)
             except Exception as e:
-                log.warning("YouTube %s non disponibile: %s", c.youtube_film.get("canale"), e)
+                log.warning("YouTube %s non disponibile: %s", film_cfg.get("canale"), e)
     return out
 
 

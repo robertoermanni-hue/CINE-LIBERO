@@ -111,3 +111,14 @@ collezioni:
       - Ulisse - Il piacere della scoperta
       - Passato e presente
       - La Grande Storia
+
+  # --- Cartoni dai canali ufficiali dei personaggi (verificati il 5/12/2026: episodi interi visibili dall'Italia) ---
+  Cartoni animati (canali ufficiali):
+    youtube_film:
+      - {canale: "@thesmurfsitalian", min_minuti: 6, max_minuti: 130, max_video: 300, escludi: [live, trailer, shorts]}
+      - {canale: "@mashabearitalian", min_minuti: 6, max_minuti: 130, max_video: 300, escludi: [live, trailer, shorts]}
+      - {canale: "@barbapapa-canaleufficiale", min_minuti: 6, max_minuti: 130, max_video: 300, escludi: [trailer]}
+      - {canale: "@calimero-ufficiale", min_minuti: 6, max_minuti: 130, max_video: 100}
+      - {canale: "@pingu", min_minuti: 6, max_minuti: 130, max_video: 300, escludi: [live, trailer, shorts]}
+      - {canale: "@pinkpanther", min_minuti: 6, max_minuti: 130, max_video: 300, escludi: [live, trailer, shorts]}
+      - {canale: "@popeyeandfriendsofficial", min_minuti: 6, max_minuti: 130, max_video: 300, escludi: [live, trailer]}

@@ -161,3 +161,14 @@ def test_excluded_words_and_max_duration():
 def test_clean_title_without_year_drops_channel_tail():
     from redazione.youtube import _clean_title
     assert _clean_title("Fango sulla metropoli | Film Completo in Italiano") == ("Fango sulla metropoli", None)
+
+
+def test_collection_with_several_film_channels(monkeypatch):
+    from redazione import youtube
+    from redazione.config import Collection, Config
+    seen = []
+    monkeypatch.setattr(youtube, "youtube_films", lambda s, k, cfg, name: seen.append((cfg["canale"], name)) or [])
+    cfg = Config(registi=[], generi={}, piattaforme={}, collezioni={"Cartoni": Collection(
+        name="Cartoni", youtube_film=[{"canale": "@pinkpanther"}, {"canale": "@pingu"}])})
+    youtube.collection_youtube_titles(None, "KEY", cfg)
+    assert seen == [("@pinkpanther", "Cartoni"), ("@pingu", "Cartoni")]
