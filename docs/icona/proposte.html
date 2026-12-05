@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Bebas+Neue&family=Cinzel:wght@700;900&family=Inter:wght@400;600&display=block" rel="stylesheet">
+<style>
+  body{margin:0;background:#0e0e12;color:#eee;font-family:Inter,sans-serif;padding:28px;width:1240px}
+  h1{font-family:'Playfair Display';font-weight:900;color:#E8B04A;margin:0 0 4px;font-size:30px}
+  .sub{color:#aaa;margin:0 0 22px;font-size:14px}
+  .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:22px}
+  .col{background:#17171d;border-radius:16px;padding:18px}
+  .col h2{margin:0 0 4px;font-size:20px;color:#fff}.col p{margin:0 0 14px;color:#aaa;font-size:13px;line-height:1.4}
+  .icons{display:flex;align-items:flex-end;gap:18px;margin-bottom:16px}
+  .lbl{font-size:11px;color:#888;text-align:center;margin-top:4px}
+  .circle{border-radius:50%;overflow:hidden}
+  .banner{border-radius:10px;overflow:hidden;width:360px;height:202px}
+</style></head><body>
+<h1>CineLibero · proposte per l'icona</h1>
+<p class="sub">Per ognuna: icona grande · icona alla dimensione reale sul telefono (48 px) · banner della TV (dove c'è spazio per "by Roberto Ermanni").</p>
+<div class="row">
+
+<!-- A: Sala / velluto -->
+<div class="col"><h2>A · Sala</h2><p>Bobina dorata con il tasto play, su velluto bordeaux. Elegante, classica, “cinema d'autore”.</p>
+<svg width="0" height="0"><defs>
+ <radialGradient id="velA" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#C8414F"/><stop offset="1" stop-color="#5E1420"/></radialGradient>
+ <linearGradient id="goldA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7D98B"/><stop offset=".5" stop-color="#E8B04A"/><stop offset="1" stop-color="#A9741C"/></linearGradient>
+ <symbol id="iconA" viewBox="0 0 108 108"><rect width="108" height="108" fill="url(#velA)"/>
+  <circle cx="54" cy="50" r="27" fill="none" stroke="url(#goldA)" stroke-width="5"/>
+  <g fill="url(#goldA)"><circle cx="54" cy="33" r="5"/><circle cx="54" cy="67" r="5"/><circle cx="37" cy="50" r="5"/><circle cx="71" cy="50" r="5"/></g>
+  <path d="M49 42 L63 50 L49 58 Z" fill="#fff"/>
+  <text x="54" y="88" text-anchor="middle" font-family="Playfair Display" font-weight="900" font-size="10" fill="#F7D98B">CineLibero</text></symbol>
+</defs></svg>
+<div class="icons"><div><svg class="circle" width="170" height="170"><use href="#iconA"/></svg><div class="lbl">grande</div></div>
+<div><svg class="circle" width="48" height="48"><use href="#iconA"/></svg><div class="lbl">reale</div></div></div>
+<svg class="banner" viewBox="0 0 320 180"><rect width="320" height="180" fill="url(#velA)"/>
+ <circle cx="62" cy="90" r="34" fill="none" stroke="url(#goldA)" stroke-width="6"/>
+ <g fill="url(#goldA)"><circle cx="62" cy="69" r="6"/><circle cx="62" cy="111" r="6"/><circle cx="41" cy="90" r="6"/><circle cx="83" cy="90" r="6"/></g>
+ <path d="M56 80 L73 90 L56 100 Z" fill="#fff"/>
+ <text x="112" y="96" font-family="Playfair Display" font-weight="900" font-size="38" fill="url(#goldA)">CineLibero</text>
+ <text x="114" y="120" font-family="Playfair Display" font-style="italic" font-weight="700" font-size="15" fill="#F3E2C0">by Roberto Ermanni</text></svg>
+</div>
+
+<!-- B: Ciak -->
+<div class="col"><h2>B · Ciak</h2><p>Ciak stilizzato con strisce oro e nere e un tocco petrolio. Più grafico e moderno, si riconosce subito.</p>
+<svg width="0" height="0"><defs>
+ <linearGradient id="bgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D3B3F"/><stop offset="1" stop-color="#0E1A1D"/></linearGradient>
+ <symbol id="iconB" viewBox="0 0 108 108"><rect width="108" height="108" fill="url(#bgB)"/>
+  <g transform="translate(29 30)">
+   <g transform="rotate(-14 0 14)"><rect x="0" y="4" width="50" height="11" rx="2" fill="#E8B04A"/>
+    <g fill="#111"><path d="M8 4h7l-5 11h-7z"/><path d="M22 4h7l-5 11h-7z"/><path d="M36 4h7l-5 11h-7z"/></g></g>
+   <rect x="0" y="17" width="50" height="11" rx="1" fill="#E8B04A"/>
+   <g fill="#111"><path d="M8 17h7l-5 11h-7z"/><path d="M22 17h7l-5 11h-7z"/><path d="M36 17h7l-5 11h-7z"/></g>
+   <rect x="0" y="28" width="50" height="22" rx="2" fill="#141414"/>
+   <path d="M20 32 L33 39 L20 46 Z" fill="#3FA7A0"/></g>
+  <text x="54" y="92" text-anchor="middle" font-family="Bebas Neue" font-size="15" letter-spacing="1" fill="#E8B04A">CINELIBERO</text></symbol>
+</defs></svg>
+<div class="icons"><div><svg class="circle" width="170" height="170"><use href="#iconB"/></svg><div class="lbl">grande</div></div>
+<div><svg class="circle" width="48" height="48"><use href="#iconB"/></svg><div class="lbl">reale</div></div></div>
+<svg class="banner" viewBox="0 0 320 180"><rect width="320" height="180" fill="url(#bgB)"/>
+ <g transform="translate(28 56) scale(1.25)">
+   <g transform="rotate(-14 0 14)"><rect x="0" y="4" width="50" height="11" rx="2" fill="#E8B04A"/>
+    <g fill="#111"><path d="M8 4h7l-5 11h-7z"/><path d="M22 4h7l-5 11h-7z"/><path d="M36 4h7l-5 11h-7z"/></g></g>
+   <rect x="0" y="17" width="50" height="11" rx="1" fill="#E8B04A"/>
+   <g fill="#111"><path d="M8 17h7l-5 11h-7z"/><path d="M22 17h7l-5 11h-7z"/><path d="M36 17h7l-5 11h-7z"/></g>
+   <rect x="0" y="28" width="50" height="22" rx="2" fill="#141414"/><path d="M20 32 L33 39 L20 46 Z" fill="#3FA7A0"/></g>
+ <text x="112" y="100" font-family="Bebas Neue" font-size="50" letter-spacing="2" fill="#E8B04A">CINELIBERO</text>
+ <text x="114" y="124" font-family="Inter" font-weight="600" font-size="13" letter-spacing="2" fill="#9ED8D3">BY ROBERTO ERMANNI</text></svg>
+</div>
+
+<!-- C: Proiettore -->
+<div class="col"><h2>C · Proiettore</h2><p>Monogramma “CL” illuminato dal fascio di un proiettore, dal petrolio all'oro. Raffinato, notturno.</p>
+<svg width="0" height="0"><defs>
+ <linearGradient id="beamC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3FA7A0" stop-opacity=".0"/><stop offset=".45" stop-color="#3FA7A0" stop-opacity=".45"/><stop offset="1" stop-color="#E8B04A" stop-opacity=".55"/></linearGradient>
+ <linearGradient id="goldC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBE3A0"/><stop offset="1" stop-color="#C98E2C"/></linearGradient>
+ <symbol id="iconC" viewBox="0 0 108 108"><rect width="108" height="108" fill="#0E0E14"/>
+  <path d="M8 8 L104 46 L104 100 L34 100 Z" fill="url(#beamC)"/>
+  <circle cx="13" cy="13" r="7" fill="#FBE3A0"/>
+  <text x="66" y="78" text-anchor="middle" font-family="Cinzel" font-weight="900" font-size="34" fill="url(#goldC)">CL</text>
+  <text x="54" y="94" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="7.5" letter-spacing=".8" fill="#E6D4A8">CINELIBERO</text></symbol>
+</defs></svg>
+<div class="icons"><div><svg class="circle" width="170" height="170"><use href="#iconC"/></svg><div class="lbl">grande</div></div>
+<div><svg class="circle" width="48" height="48"><use href="#iconC"/></svg><div class="lbl">reale</div></div></div>
+<svg class="banner" viewBox="0 0 320 180"><rect width="320" height="180" fill="#0E0E14"/>
+ <path d="M6 6 L320 70 L320 180 L120 180 Z" fill="url(#beamC)"/><circle cx="12" cy="12" r="9" fill="#FBE3A0"/>
+ <text x="160" y="100" text-anchor="middle" font-family="Cinzel" font-weight="900" font-size="36" fill="url(#goldC)">CineLibero</text>
+ <text x="160" y="126" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="12" letter-spacing="2" fill="#E6D4A8">BY ROBERTO ERMANNI</text></svg>
+</div>
+</div>
+</body></html>
