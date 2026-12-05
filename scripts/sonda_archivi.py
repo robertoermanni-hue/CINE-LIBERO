@@ -5,7 +5,7 @@ import requests
 
 KEY = os.environ["YOUTUBE_API_KEY"]
 API = "https://www.googleapis.com/youtube/v3"
-CANDIDATI = ["AAMOD Archivio Audiovisivo del Movimento Operaio", "Archivio Luce Cinecittà", "Film&Clips",
+CANDIDATI = [c.strip() for c in os.environ.get("CANDIDATI", "").split(";") if c.strip()] or ["AAMOD Archivio Audiovisivo del Movimento Operaio", "Archivio Luce Cinecittà", "Film&Clips",
              "Mosfilm", "Rai Teche", "National Film Board of Canada", "Cineteca di Bologna",
              "Minerva Pictures", "Lenfilm", "Arte Cinema", "Videa CDE"]
 

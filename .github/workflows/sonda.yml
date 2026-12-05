@@ -5,6 +5,9 @@ on:
       script:
         description: "script in scripts/ da eseguire"
         default: "sonda_link.py"
+      candidati:
+        description: "elenco separato da ; (facoltativo)"
+        default: ""
 jobs:
   sonda:
     runs-on: ubuntu-latest
@@ -17,3 +20,4 @@ jobs:
       - run: python scripts/${{ inputs.script }}
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          CANDIDATI: ${{ inputs.candidati }}
