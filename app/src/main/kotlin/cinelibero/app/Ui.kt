@@ -219,7 +219,7 @@ private fun TitleGrid(state: AppState, screen: Screen, titles: List<Title>, tv: 
     val gridState = state.gridState(screen)
     val savedId = state.savedFocus(screen)
     val targetIndex = titles.indexOfFirst { it.id == savedId }.takeIf { it >= 0 } ?: 0
-    val target = remember(screen, titles) { FocusRequester() }
+    val target = remember(screen) { FocusRequester() } // chiave stabile: l'elenco può essere ricreato a ogni aggiornamento
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val rows = (state.density / 2).coerceAtLeast(2)
         val cardHeight = if (tv) (maxHeight - 8.dp * rows) / rows else 150.dp
@@ -297,7 +297,7 @@ private fun NamesScreen(state: AppState, screen: Screen.Names, tv: Boolean) {
     val gridState = state.gridState(screen)
     val savedName = state.savedFocus(screen)
     val targetIndex = names.indexOfFirst { it.first == savedName }.takeIf { it >= 0 } ?: 0
-    val first = remember(screen, names) { FocusRequester() }
+    val first = remember(screen) { FocusRequester() }
     Column(Modifier.fillMaxSize()) {
         Header(screen.label, names.size)
         LazyVerticalGrid(

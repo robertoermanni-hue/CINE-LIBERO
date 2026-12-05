@@ -130,3 +130,18 @@ def test_without_language_filter_keeps_all_languages():
                    ("d", "La Tierra (1973) | Mosfilm", 95, "es", False)])
     out = youtube_films(http.make_session(), "KEY", {"canale": "@mosfilm_eng", "min_minuti": 60}, "Mosfilm")
     assert [t.title for t in out] == ["The Red Tent", "La Tierra"]
+
+
+@responses.activate
+def test_video_without_declared_language_is_kept_with_filter():
+    setup_uploads([("a", "Un film italiano (1965)", 95, "", False), ("d", "Filme (1980)", 95, "pt", False)])
+    out = youtube_films(http.make_session(), "KEY", {"canale": "@filmandclips", "min_minuti": 60, "lingua": "it"}, "F&C")
+    assert [t.id for t in out] == ["yt:v:a"]
+
+
+def test_clean_title_keeps_numbers_and_dashes():
+    from redazione.youtube import _clean_title
+    assert _clean_title("2001: Odissea nello spazio (1968) | Film&Clips") == ("2001: Odissea nello spazio", 1968)
+    assert _clean_title("Mission: Impossible - Fallout (2018) | Trailer") == ("Mission: Impossible - Fallout", 2018)
+    assert _clean_title("The Red Tent (1969) — Kalatozov | Mosfilm 4K") == ("The Red Tent", 1969)
+    assert _clean_title("Senza anno") == ("Senza anno", None)

@@ -29,39 +29,36 @@ class Launcher(private val context: Context) {
         return out
     }
 
-    /** Contesto da cui avviare: l'Activity visibile (la piattaforma resta "sopra" CineLibero). */
-    private var starter: Context = context
-
+    /** [from] = l'Activity visibile: la piattaforma si apre "sopra" CineLibero. Non viene conservata. */
     fun run(steps: List<LaunchStep>, title: String, from: Context) {
-        starter = from
-        for (step in steps) if (tryStep(step, title)) return
+        for (step in steps) if (tryStep(step, title, from)) return
         toast("Impossibile aprire «$title»")
     }
 
-    private fun tryStep(step: LaunchStep, title: String): Boolean = when (step) {
+    private fun tryStep(step: LaunchStep, title: String, from: Context): Boolean = when (step) {
         is LaunchStep.PlayInApp -> start(Intent(context, PlayerActivity::class.java)
-            .putExtra(PlayerActivity.EXTRA_URL, step.url).putExtra(PlayerActivity.EXTRA_TITLE, title))
+            .putExtra(PlayerActivity.EXTRA_URL, step.url).putExtra(PlayerActivity.EXTRA_TITLE, title), from)
         is LaunchStep.OpenIntentUri -> {
             // Collegamento diretto (da JustWatch) che apre l'app ufficiale sulla scheda del film.
             val intent = runCatching { Intent.parseUri(step.uri, Intent.URI_INTENT_SCHEME) }.getOrNull()
             intent?.flags = (intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_NEW_TASK.inv() // resta sopra CineLibero
             intent != null && intent.apply { selector = null }.resolveActivity(context.packageManager) != null &&
-                start(intent)
+                start(intent, from)
         }
         is LaunchStep.OpenUrl -> start(Intent(Intent.ACTION_VIEW, Uri.parse(step.url)).apply {
             step.pkg?.let { setPackage(it) }
-        })
+        }, from)
         is LaunchStep.SearchInApp -> {
             val intent = Intent(Intent.ACTION_SEARCH).setPackage(step.pkg)
                 .putExtra(SearchManager.QUERY, step.query).putExtra("query", step.query)
-            if (intent.resolveActivity(context.packageManager) != null && start(intent)) {
+            if (intent.resolveActivity(context.packageManager) != null && start(intent, from)) {
                 copy(step.query); true
             } else false
         }
         is LaunchStep.OpenApp -> {
             val pm = context.packageManager
             val intent = pm.getLeanbackLaunchIntentForPackage(step.pkg) ?: pm.getLaunchIntentForPackage(step.pkg)
-            if (intent != null && start(intent)) {
+            if (intent != null && start(intent, from)) {
                 copy(step.query)
                 toast("Cerca «${step.query}» (titolo copiato)")
                 true
@@ -71,15 +68,17 @@ class Launcher(private val context: Context) {
             val market = if (step.pkg.isNotBlank()) "market://details?id=${step.pkg}"
             else "market://search?q=${Uri.encode(step.name)}"
             toast("${step.name} non è installata: aprila dal Play Store")
-            start(Intent(Intent.ACTION_VIEW, Uri.parse(market)))
+            start(Intent(Intent.ACTION_VIEW, Uri.parse(market)), from)
         }
     }
 
-    private fun start(intent: Intent): Boolean = try {
+    private fun start(intent: Intent, from: Context): Boolean = try {
         // Da un'Activity si avvia SENZA nuovo task: così, premendo Indietro nella piattaforma,
         // Android torna a CineLibero invece che alla schermata iniziale della TV.
-        if (starter is android.app.Activity) starter.startActivity(intent)
-        else starter.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        if (from is android.app.Activity) {
+            intent.flags = intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK.inv()
+            from.startActivity(intent)
+        } else from.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
     } catch (e: ActivityNotFoundException) { false } catch (e: SecurityException) { false }
 

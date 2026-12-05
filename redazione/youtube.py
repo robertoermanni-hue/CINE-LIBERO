@@ -136,7 +136,7 @@ def collection_youtube_titles(session, key: str | None, cfg: Config) -> list[Tit
 # --- Film interi da canali ufficiali (AAMOD, Mosfilm, Film&Clips, Archivio Luce...) ---
 
 DURATION_RE = re.compile(r"P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?")
-YEAR_RE = re.compile(r"\((1[89]\d\d|20\d\d)\)|\b(1[89]\d\d|20[0-2]\d)\b")
+YEAR_RE = re.compile(r"\((1[89]\d\d|20\d\d)\)")  # solo l'anno tra parentesi: "2001: Odissea…" non è un anno
 
 
 def _minutes(iso: str) -> int:
@@ -150,9 +150,11 @@ def _minutes(iso: str) -> int:
 def _clean_title(raw: str) -> tuple[str, int | None]:
     """'The Red Tent (1969) - Kalatozov | Drama | Mosfilm 4K' -> ('The Red Tent', 1969)."""
     y = YEAR_RE.search(raw)
-    year = int(y.group(1) or y.group(2)) if y else None
-    name = re.split(r"\s+[|–—]\s+|\s+-\s+", raw)[0]
-    name = re.sub(r"\s*\((1[89]\d\d|20\d\d)\)\s*", " ", name).strip(" .-")
+    year = int(y.group(1)) if y else None
+    # Con l'anno tra parentesi il titolo è ciò che lo precede ("Titolo (1969) - Regista | Canale");
+    # senza, si taglia solo su " | " e " — " (il " - " fa parte di molti titoli).
+    name = raw[:y.start()] if y else re.split(r"\s+[|–—]\s+", raw)[0]
+    name = name.strip(" .-|")
     return name or raw, year
 
 
@@ -179,7 +181,8 @@ def youtube_films(session, key: str, cfg: dict, collection: str) -> list[Title]:
             blocked = REGION in rr.get("blocked", []) or ("allowed" in rr and REGION not in rr["allowed"])
             audio = (sn.get("defaultAudioLanguage") or sn.get("defaultLanguage") or "")[:2]
             minutes = _minutes(cd.get("duration"))
-            if blocked or st.get("privacyStatus") != "public" or minutes < min_min or (lang and audio != lang):
+            # lingua: si scarta solo chi ne dichiara un'altra; chi non la dichiara resta (molti canali non la compilano)
+            if blocked or st.get("privacyStatus") != "public" or minutes < min_min or (lang and audio and audio != lang):
                 continue
             name, year = _clean_title(sn.get("title", ""))
             out.append(Title(

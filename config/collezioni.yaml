@@ -41,7 +41,7 @@ collezioni:
 
   # --- Personaggi ---
   Arsenio Lupin:
-    keywords: ["arsène lupin", "gentleman thief"]
+    keywords: ["arsène lupin"]  # niente "gentleman thief": troppo generico, porterebbe qualsiasi film di furti
     includi_sempre: ["Arsenio Lupin", "Arsène Lupin", "Arsene Lupin"]
   Lupin III:
     keywords: ["lupin the third", "lupin iii"]
