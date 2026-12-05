@@ -66,7 +66,13 @@ collezioni:
   Mosfilm (classici sovietici):
     youtube_film: {canale: "@mosfilm_eng", min_minuti: 60, max_video: 400}
   Film&Clips (cinema italiano):
-    youtube_film: {canale: "@filmandclips", min_minuti: 60, lingua: it, max_video: 2000}
+    youtube_film:
+      canale: "@filmandclips"
+      min_minuti: 60
+      max_minuti: 200        # niente video d'atmosfera da ore
+      lingua: it
+      max_video: 2000
+      escludi: [película, pelicula, filme, "full movie", ambience, ambient, asmr, relax, sleep, "rain sounds", dublado, legendado]
   Archivio Luce:
     youtube_film: {canale: "@istitutoluce", min_minuti: 40, max_video: 2000}
 

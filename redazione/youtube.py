@@ -153,7 +153,8 @@ def _clean_title(raw: str) -> tuple[str, int | None]:
     year = int(y.group(1)) if y else None
     # Con l'anno tra parentesi il titolo è ciò che lo precede ("Titolo (1969) - Regista | Canale");
     # senza, si taglia solo su " | " e " — " (il " - " fa parte di molti titoli).
-    name = raw[:y.start()] if y else re.split(r"\s+[|–—]\s+", raw)[0]
+    name = raw[:y.start()] if y else raw
+    name = re.split(r"\s+[|–—]\s+", name)[0]
     name = name.strip(" .-|")
     return name or raw, year
 
@@ -170,7 +171,8 @@ def youtube_films(session, key: str, cfg: dict, collection: str) -> list[Title]:
         ids.append(item["contentDetails"]["videoId"])
         if len(ids) >= cfg.get("max_video", 1500):
             break
-    min_min, lang = cfg.get("min_minuti", 45), cfg.get("lingua")
+    min_min, max_min, lang = cfg.get("min_minuti", 45), cfg.get("max_minuti", 240), cfg.get("lingua")
+    escludi = [w.lower() for w in cfg.get("escludi", [])]
     out: list[Title] = []
     for i in range(0, len(ids), 50):
         data = get_json(session, f"{API}/videos", params={
@@ -182,7 +184,8 @@ def youtube_films(session, key: str, cfg: dict, collection: str) -> list[Title]:
             audio = (sn.get("defaultAudioLanguage") or sn.get("defaultLanguage") or "")[:2]
             minutes = _minutes(cd.get("duration"))
             # lingua: si scarta solo chi ne dichiara un'altra; chi non la dichiara resta (molti canali non la compilano)
-            if blocked or st.get("privacyStatus") != "public" or minutes < min_min or (lang and audio and audio != lang):
+            if blocked or st.get("privacyStatus") != "public" or not (min_min <= minutes <= max_min) \
+                    or (lang and audio and audio != lang) or any(w in sn.get("title", "").lower() for w in escludi):
                 continue
             name, year = _clean_title(sn.get("title", ""))
             out.append(Title(

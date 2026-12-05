@@ -145,3 +145,19 @@ def test_clean_title_keeps_numbers_and_dashes():
     assert _clean_title("Mission: Impossible - Fallout (2018) | Trailer") == ("Mission: Impossible - Fallout", 2018)
     assert _clean_title("The Red Tent (1969) — Kalatozov | Mosfilm 4K") == ("The Red Tent", 1969)
     assert _clean_title("Senza anno") == ("Senza anno", None)
+
+
+@responses.activate
+def test_excluded_words_and_max_duration():
+    setup_uploads([("a", "Candidato per un assassinio (1969) | Film Completo in Italiano | Eu", 87, "it", False),
+                   ("b", "Warm Bedroom Rain Ambience at Night", 225, "it", False),
+                   ("c", "Cambio de sexo - Película Completa", 98, "it", False)])
+    cfg = {"canale": "@filmandclips", "min_minuti": 60, "max_minuti": 200, "lingua": "it",
+           "escludi": ["película", "ambience"]}
+    out = youtube_films(http.make_session(), "KEY", cfg, "F&C")
+    assert [(t.title, t.year) for t in out] == [("Candidato per un assassinio", 1969)]
+
+
+def test_clean_title_without_year_drops_channel_tail():
+    from redazione.youtube import _clean_title
+    assert _clean_title("Fango sulla metropoli | Film Completo in Italiano") == ("Fango sulla metropoli", None)
