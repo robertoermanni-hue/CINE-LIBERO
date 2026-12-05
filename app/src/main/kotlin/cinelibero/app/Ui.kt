@@ -45,6 +45,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,10 +62,17 @@ import kotlinx.coroutines.delay
 import cinelibero.core.Texts
 import cinelibero.core.Title
 
-private val Bg = Color(0xFF101010)
-private val CardBg = Color(0xFF1C1C1C)
+// Palette "sala cinematografica": nero morbido, oro (cursore), bordeaux (velluto), verde petrolio (fonti).
+private val Bg = Color(0xFF0E0E12)
+private val BgTop = Color(0xFF16161D)
+private val CardBg = Color(0xFF1B1B22)
+private val CardBgLow = Color(0xFF15151B)
 private val Accent = Color(0xFFE8B04A)
-private val Dim = Color(0xFFB0B0B0)
+private val Velvet = Color(0xFFB8394A)
+private val Petrol = Color(0xFF3FA7A0)
+private val Dim = Color(0xFFB4B4BC)
+private val CardShape = RoundedCornerShape(12.dp)
+private val PillShape = RoundedCornerShape(50)
 
 private data class MenuItem(val icon: String, val label: String, val screen: Screen)
 
@@ -92,7 +103,7 @@ fun CineUi(state: AppState) {
             }
         }
         // safeDrawingPadding: niente sotto l'orologio/batteria in alto né sotto i tasti in basso.
-        Box(Modifier.fillMaxSize().background(Bg).safeDrawingPadding()) {
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(BgTop, Bg))).safeDrawingPadding()) {
             if (state.launcher.isTv) {
                 Row(Modifier.fillMaxSize()) {
                     SideMenu(state)
@@ -125,11 +136,12 @@ private fun SideMenu(state: AppState) {
         MENU.forEach { item ->
             var focused by remember { mutableStateOf(false) }
             Row(
-                Modifier.fillMaxWidth().height(40.dp)
-                    .background(if (focused) Accent.copy(alpha = 0.25f) else Color.Transparent)
+                Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 6.dp)
+                    .clip(PillShape)
+                    .background(if (focused) Accent.copy(alpha = 0.22f) else Color.Transparent)
                     .onFocusChanged { focused = it.isFocused }
                     .clickable { state.goRoot(item.screen) }
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(item.icon, fontSize = 16.sp, color = if (focused) Accent else Color.White)
@@ -169,11 +181,22 @@ private fun Content(state: AppState, tv: Boolean) {
 
 @Composable
 private fun Header(text: String, count: Int? = null) {
-    Text(
-        if (count != null) "$text  ·  $count" else text,
-        color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp),
-    )
+    Row(Modifier.padding(start = 16.dp, top = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(4.dp).height(22.dp).clip(PillShape).background(Accent))
+        Spacer(Modifier.width(10.dp))
+        Text(text, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        if (count != null) {
+            Spacer(Modifier.width(10.dp))
+            Text("$count", color = Bg, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(PillShape).background(Accent).padding(horizontal = 8.dp, vertical = 1.dp))
+        }
+    }
+}
+
+@Composable
+private fun Pill(text: String, color: Color) {
+    Text(text, color = Color.White, fontSize = 11.sp, maxLines = 1,
+        modifier = Modifier.clip(PillShape).background(color.copy(alpha = 0.30f)).padding(horizontal = 7.dp, vertical = 1.dp))
 }
 
 @Composable
@@ -232,8 +255,10 @@ private fun TitleCard(state: AppState, t: Title, height: androidx.compose.ui.uni
     val seen = state.watchlist.isSeen(t.id)
     Column(
         extra.fillMaxWidth().height(height)
-            .background(CardBg, RoundedCornerShape(6.dp))
-            .border(2.dp, if (focused) Accent else Color.Transparent, RoundedCornerShape(6.dp))
+            .graphicsLayer { val k = if (focused) 1.03f else 1f; scaleX = k; scaleY = k }
+            .shadow(if (focused) 14.dp else 3.dp, CardShape, ambientColor = Accent, spotColor = if (focused) Accent else Color.Black)
+            .background(Brush.verticalGradient(listOf(CardBg, CardBgLow)), CardShape)
+            .border(if (focused) 2.dp else 1.dp, if (focused) Accent else Color.White.copy(alpha = 0.06f), CardShape)
             .onFocusChanged {
                 focused = it.isFocused
                 if (it.isFocused) { state.warmUp(t); onFocused() }
@@ -242,18 +267,21 @@ private fun TitleCard(state: AppState, t: Title, height: androidx.compose.ui.uni
             .padding(horizontal = 10.dp, vertical = 6.dp),
     ) {
         Text(
-            (if (state.watchlist.isStarred(t.id)) "★ " else "") + t.title.uppercase() + if (seen) "  ✓" else "",
+            t.title.uppercase() + if (seen) "  ✓" else "",
             color = if (focused) Accent else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Small(Texts.infoLine(t), Dim)
-        Small(Texts.genresLine(t), Dim)
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(vertical = 2.dp)) {
+            if (state.watchlist.isStarred(t.id)) Pill("★", Accent)
+            Texts.genresLine(t).split(" · ").take(3).forEach { Pill(it, Velvet) }
+        }
         if (focused) {
             // Scheda aperta: una riga per fonte, dalla più veloce.
-            t.sources.take(3).forEach { Small("▶ " + Texts.sourceLine(it, catalog), Color.White) }
+            t.sources.take(3).forEach { Small("▶ " + Texts.sourceLine(it, catalog), Petrol) }
         } else {
-            Text(t.subject, color = Color(0xFFDDDDDD), fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Small(Texts.sourcesShort(t, catalog), Accent)
+            Text(t.subject, color = Color(0xFFDDDDE2), fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Small(Texts.sourcesShort(t, catalog), Petrol)
         }
     }
 }
@@ -308,11 +336,13 @@ private fun DetailScreen(state: AppState, t: Title) {
     val context = LocalContext.current
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentPadding = PaddingValues(vertical = 16.dp)) {
         item {
-            Text(t.title.uppercase(), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(t.title.uppercase(), color = Accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             t.originalTitle?.takeIf { it != t.title }?.let { Text(it, color = Dim, fontSize = 14.sp) }
             Spacer(Modifier.height(6.dp))
             Text(Texts.infoLine(t), color = Dim, fontSize = 15.sp)
-            Text(Texts.genresLine(t), color = Dim, fontSize = 15.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                Texts.genresLine(t).split(" · ").forEach { Pill(it, Velvet) }
+            }
             Texts.castLine(t).takeIf { it.isNotBlank() }?.let { Text("Con $it", color = Dim, fontSize = 15.sp) }
             Spacer(Modifier.height(8.dp))
             Text(t.subject, color = Color.White, fontSize = 16.sp)
@@ -323,7 +353,8 @@ private fun DetailScreen(state: AppState, t: Title) {
             Button(
                 onClick = { state.open(t, s, context) },
                 modifier = (if (i == 0) Modifier.focusRequester(first) else Modifier).fillMaxWidth().padding(vertical = 3.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = CardBg),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Petrol.copy(alpha = 0.22f)),
             ) { Text("▶  " + Texts.sourceLine(s, catalog), color = Color.White, fontSize = 15.sp) }
         }
         item {
