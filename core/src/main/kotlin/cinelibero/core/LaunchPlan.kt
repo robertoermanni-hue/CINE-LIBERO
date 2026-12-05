@@ -2,12 +2,17 @@ package cinelibero.core
 
 /** Cosa fare, in ordine, per avviare una fonte. L'app prova un passo dopo l'altro finché uno riesce. */
 sealed interface LaunchStep {
-    data class PlayInApp(val url: String) : LaunchStep
-    data class OpenIntentUri(val uri: String) : LaunchStep
-    data class OpenUrl(val url: String, val pkg: String?) : LaunchStep
-    data class SearchInApp(val pkg: String, val query: String) : LaunchStep
-    data class OpenApp(val pkg: String, val query: String) : LaunchStep
-    data class OpenStore(val pkg: String, val name: String) : LaunchStep
+    /** Nome leggibile del metodo, per la diagnostica "Mostra come si apre". */
+    val label: String
+
+    data class PlayInApp(val url: String) : LaunchStep { override val label get() = "lettore di CineLibero" }
+    data class OpenIntentUri(val uri: String) : LaunchStep { override val label get() = "collegamento diretto" }
+    data class OpenUrl(val url: String, val pkg: String?) : LaunchStep {
+        override val label get() = if (pkg != null) "pagina del film nell'app" else "pagina del film nel browser"
+    }
+    data class SearchInApp(val pkg: String, val query: String) : LaunchStep { override val label get() = "ricerca nell'app" }
+    data class OpenApp(val pkg: String, val query: String) : LaunchStep { override val label get() = "app (titolo copiato)" }
+    data class OpenStore(val pkg: String, val name: String) : LaunchStep { override val label get() = "Play Store" }
 }
 
 object LaunchPlan {
@@ -28,8 +33,9 @@ object LaunchPlan {
         }
         val platform = c.platforms[s.platform]
         val name = c.platformName(s.platform)
-        val deeplink = if (tv) s.deeplinkTv else s.deeplinkPhone
-        val page = s.filmPage
+        val method = platform?.method ?: "auto"
+        val deeplink = (if (tv) s.deeplinkTv else s.deeplinkPhone).takeIf { method == "auto" }
+        val page = s.filmPage.takeIf { method != "app" }
         val pkg = findInstalled(platform?.androidPackage, name, installed)
         val steps = mutableListOf<LaunchStep>()
         // 1) collegamento diretto all'app ufficiale, già sulla scheda del film

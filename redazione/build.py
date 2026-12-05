@@ -105,7 +105,8 @@ def run(config_dir: Path, out: Path, previous: Path | None, *, tmdb, archive_fn,
         log.warning("YouTube non disponibile: %s", e)
     titles = check_fn(merge(titles, cfg.registi, cfg.attori, cfg.prioritari))
 
-    platforms = {k: {"name": p.name, "android_package": p.android_package, "new_task": p.nuovo_task}
+    platforms = {k: {"name": p.name, "android_package": p.android_package, "new_task": p.nuovo_task,
+                     "method": p.metodo}
                  for k, p in cfg.piattaforme.items()}
     for key, name in getattr(tmdb, "seen_providers", {}).items():
         platforms.setdefault(key, {"name": name, "android_package": ""})

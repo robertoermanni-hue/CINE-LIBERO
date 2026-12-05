@@ -66,7 +66,7 @@ def test_build_writes_gzip_catalog(tmp_path):
     assert code == 0
     cat = read(out)
     assert cat["version"] == 1 and len(cat["titles"]) == 3
-    assert cat["platforms"]["raiplay"] == {"name": "RaiPlay", "android_package": "it.rai", "new_task": False}
+    assert cat["platforms"]["raiplay"] == {"name": "RaiPlay", "android_package": "it.rai", "new_task": False, "method": "auto"}
     assert cat["platforms"]["tmdb-999"]["name"] == "Cineteca Nuova"
 
 
@@ -163,4 +163,4 @@ def test_platform_new_task_flag_reaches_catalog(tmp_path):
     out = tmp_path / "dist" / "c.json.gz"
     run(tmp_path, out, None, tmdb=FakeTmdb([1]), archive_fn=lambda c: [], check_fn=lambda t: t)
     p = read(out)["platforms"]["rakuten"]
-    assert p["new_task"] is True and p["name"] == "Rakuten TV"
+    assert p["new_task"] is True and p["name"] == "Rakuten TV" and p["method"] == "auto"

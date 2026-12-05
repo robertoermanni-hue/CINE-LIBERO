@@ -13,6 +13,7 @@ import cinelibero.core.ExitGuard
 import cinelibero.core.Library
 import cinelibero.core.Navigator
 import cinelibero.core.LaunchPlan
+import cinelibero.core.LaunchStep
 import cinelibero.core.Source
 import cinelibero.core.Title
 import cinelibero.core.Watchlist
@@ -54,6 +55,9 @@ class AppState(app: Application) : AndroidViewModel(app) {
     var status by mutableStateOf("Carico il catalogo…"); private set
     var watchlist by mutableStateOf(Watchlist.fromJson(prefs.getString("watchlist", "") ?: "")); private set
     var density by mutableStateOf(prefs.getInt("density", 8)); private set
+    /** Diagnostica: mostra con quale metodo si è aperta la piattaforma. */
+    var showHow by mutableStateOf(prefs.getBoolean("show_how", false)); private set
+    fun setShowHowValue(v: Boolean) { showHow = v; prefs.edit().putBoolean("show_how", v).apply() }
     var query by mutableStateOf("")
     var splashShown = false // la schermata d'avvio non si ripete tornando da un'altra app
 
@@ -143,7 +147,12 @@ class AppState(app: Application) : AndroidViewModel(app) {
     fun open(t: Title, s: Source, from: Ctx) {
         val lib = library ?: return
         val ownTask = lib.catalog.platforms[s.platform]?.newTask == true
-        launcher.run(LaunchPlan.steps(s, lib.catalog, launcher.installedApps(), launcher.isTv, t.title), t.title, from, ownTask)
+        val used = launcher.run(LaunchPlan.steps(s, lib.catalog, launcher.installedApps(), launcher.isTv, t.title), t.title, from, ownTask)
+        if (showHow && used != null) {
+            val pkg = when (used) { is LaunchStep.OpenUrl -> used.pkg; is LaunchStep.SearchInApp -> used.pkg; is LaunchStep.OpenApp -> used.pkg; else -> null }
+            android.widget.Toast.makeText(getApplication(), "${lib.catalog.platformName(s.platform)}: ${used.label}" +
+                (pkg?.let { " · $it" } ?: "") + if (ownTask) " · task separato" else "", android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     fun warmUp(t: Title) {

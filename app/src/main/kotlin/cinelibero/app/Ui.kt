@@ -422,6 +422,9 @@ private fun SettingsScreen(state: AppState) {
             }
         }
         OutlinedButton(onClick = { state.refresh() }) { Text("Aggiorna il catalogo adesso") }
+        OutlinedButton(onClick = { state.setShowHowValue(!state.showHow) }) {
+            Text(if (state.showHow) "Mostra come si apre: ACCESO" else "Mostra come si apre: spento")
+        }
         Text(
             if (catalog != null) "Catalogo del ${catalog.generatedAt.take(10)} · ${catalog.titles.size} titoli"
             else "Catalogo non ancora scaricato",

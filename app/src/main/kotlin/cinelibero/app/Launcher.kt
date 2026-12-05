@@ -31,10 +31,12 @@ class Launcher(private val context: Context) {
 
     /** [from] = l'Activity visibile: la piattaforma si apre "sopra" CineLibero. Non viene conservata. */
     /** [ownTask] = true per le piattaforme che vanno aperte "per conto loro" (es. Rakuten: niente banda nera). */
-    fun run(steps: List<LaunchStep>, title: String, from: Context, ownTask: Boolean = false) {
+    /** @return il metodo che ha funzionato (per la diagnostica), oppure null. */
+    fun run(steps: List<LaunchStep>, title: String, from: Context, ownTask: Boolean = false): LaunchStep? {
         val starter = if (ownTask) from.applicationContext else from // non-Activity = nuovo task
-        for (step in steps) if (tryStep(step, title, starter)) return
+        for (step in steps) if (tryStep(step, title, starter)) return step
         toast("Impossibile aprire «$title»")
+        return null
     }
 
     private fun tryStep(step: LaunchStep, title: String, from: Context): Boolean = when (step) {

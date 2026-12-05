@@ -11,6 +11,7 @@ data class Platform(
     val name: String = "",
     @SerialName("android_package") val androidPackage: String = "",
     @SerialName("new_task") val newTask: Boolean = false, // true: si apre "per conto suo" (es. Rakuten)
+    val method: String = "auto", // "auto" | "pagina" (salta il collegamento diretto) | "app" (solo ricerca/app)
 )
 
 @Serializable

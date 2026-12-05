@@ -87,3 +87,31 @@ class DeepLinkTest {
         assertEquals("intent://ph", cat.titles[0].sources[0].deeplinkPhone)
     }
 }
+
+class MethodOverrideTest {
+    private val rk = Source(platform = "rakuten", url = "https://www.rakuten.tv/it/movies/x",
+        deeplinkTv = "intent://rakuten.tv/movies/x#Intent;end", query = "X")
+    private fun cat(method: String) = Catalog.parse(
+        """{"platforms":{"rakuten":{"name":"Rakuten TV","android_package":"tv.wuaki.apptv","method":"$method"}}}""")
+    private val apps = mapOf("tv.wuaki.apptv" to "Rakuten TV")
+
+    @Test fun methodAppSkipsDeeplinkAndPage() {
+        assertEquals(listOf(LaunchStep.SearchInApp("tv.wuaki.apptv", "X"), LaunchStep.OpenApp("tv.wuaki.apptv", "X")),
+            LaunchPlan.steps(rk, cat("app"), apps, tv = true))
+    }
+
+    @Test fun methodPageSkipsDeeplinkOnly() {
+        assertEquals(LaunchStep.OpenUrl("https://www.rakuten.tv/it/movies/x", "tv.wuaki.apptv"),
+            LaunchPlan.steps(rk, cat("pagina"), apps, tv = true).first())
+    }
+
+    @Test fun methodAutoKeepsDeeplinkFirst() {
+        assertEquals(LaunchStep.OpenIntentUri("intent://rakuten.tv/movies/x#Intent;end"),
+            LaunchPlan.steps(rk, cat("auto"), apps, tv = true).first())
+    }
+
+    @Test fun stepLabelsForDiagnostics() {
+        assertEquals("collegamento diretto", LaunchStep.OpenIntentUri("u").label)
+        assertEquals("app (titolo copiato)", LaunchStep.OpenApp("p", "q").label)
+    }
+}
