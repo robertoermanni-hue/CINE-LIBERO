@@ -4,6 +4,7 @@ import re
 import requests
 
 KEY = os.environ["YOUTUBE_API_KEY"]
+MINMIN = int(os.environ.get("MINMIN") or 45)
 API = "https://www.googleapis.com/youtube/v3"
 CANDIDATI = [c.strip() for c in os.environ.get("CANDIDATI", "").split(";") if c.strip()] or ["AAMOD Archivio Audiovisivo del Movimento Operaio", "Archivio Luce Cinecittà", "Film&Clips",
              "Mosfilm", "Rai Teche", "National Film Board of Canada", "Cineteca di Bologna",
@@ -44,7 +45,7 @@ for q in CANDIDATI:
         for v in get("videos", part="contentDetails,snippet,status", id=",".join(ids[i:i + 50])).get("items", []):
             rr = v["contentDetails"].get("regionRestriction", {})
             blocked = "IT" in rr.get("blocked", []) or ("allowed" in rr and "IT" not in rr["allowed"])
-            if minutes(v["contentDetails"].get("duration")) >= 45:
+            if minutes(v["contentDetails"].get("duration")) >= MINMIN:
                 if blocked:
                     bloccati += 1
                 else:
@@ -54,6 +55,7 @@ for q in CANDIDATI:
     st = ch["statistics"]
     print(f"\n== {q} -> «{ch['snippet']['title']}» @{ch['snippet'].get('customUrl','')} "
           f"iscritti={st.get('subscriberCount')} video={st.get('videoCount')}")
-    print(f"   su {len(ids)} recenti: {lunghi} film interi visibili in Italia, {bloccati} bloccati in Italia")
+    npl = len(get("playlists", part="id", channelId=cid, maxResults=50).get("items", []))
+    print(f"   su {len(ids)} recenti: {lunghi} video >= {MINMIN} min visibili in Italia, {bloccati} bloccati; playlist: {npl}+")
     for e in esempi:
         print("   es:", e)

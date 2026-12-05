@@ -5,6 +5,9 @@ on:
       script:
         description: "script in scripts/ da eseguire"
         default: "sonda_link.py"
+      minmin:
+        description: "durata minima in minuti"
+        default: "45"
       candidati:
         description: "elenco separato da ; (facoltativo)"
         default: ""
@@ -21,3 +24,4 @@ jobs:
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           CANDIDATI: ${{ inputs.candidati }}
+          MINMIN: ${{ inputs.minmin }}
