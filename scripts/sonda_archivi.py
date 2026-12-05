@@ -44,7 +44,7 @@ for q in CANDIDATI:
         for v in get("videos", part="contentDetails,snippet,status", id=",".join(ids[i:i + 50])).get("items", []):
             rr = v["contentDetails"].get("regionRestriction", {})
             blocked = "IT" in rr.get("blocked", []) or ("allowed" in rr and "IT" not in rr["allowed"])
-            if minutes(v["contentDetails"]["duration"]) >= 45:
+            if minutes(v["contentDetails"].get("duration")) >= 45:
                 if blocked:
                     bloccati += 1
                 else:
