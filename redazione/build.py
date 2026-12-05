@@ -17,6 +17,7 @@ from .archive import archive_all
 from .config import Config, load_config
 from .http import make_session
 from .justwatch import enrich_links
+from .plex import enrich_plex
 from .linkcheck import drop_dead_direct_links
 from .merge import merge
 from .models import Catalog, Title
@@ -158,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
                archive_fn=lambda cfg: archive_all(session, cfg, args.archive_max),
                check_fn=lambda titles: drop_dead_direct_links(titles, session),
                youtube_fn=lambda cfg: collection_youtube_titles(session, os.environ.get("YOUTUBE_API_KEY"), cfg),
-               links_fn=lambda titles, names: enrich_links(titles, session, names))
+               links_fn=lambda titles, names: enrich_plex(enrich_links(titles, session, names), session))
 
 
 if __name__ == "__main__":
