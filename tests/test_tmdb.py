@@ -202,3 +202,12 @@ def test_search_tv_returns_first_id_or_none():
     c = client()
     assert c.search_tv("UFO Robot Goldrake") == 77
     assert c.search_tv("Inesistente") is None
+
+
+@responses.activate
+def test_discover_collection_by_keyword():
+    from redazione.config import Collection
+    responses.get(f"{API}/search/keyword", json={"results": [{"id": 5555, "name": "sherlock holmes"}]})
+    responses.get(f"{API}/discover/movie", json={"results": [{"id": 11}], "total_pages": 1})
+    assert client().discover_collection("movie", Collection(name="S", keywords=["sherlock holmes"])) == [11]
+    assert "with_keywords=5555" in responses.calls[1].request.url

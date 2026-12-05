@@ -146,3 +146,10 @@ def test_links_step_receives_titles_and_platform_names(tmp_path):
     assert code == 0
     assert seen["names"]["raiplay"] == "RaiPlay" and seen["names"]["tmdb-999"] == "Cineteca Nuova"
     assert read(out)["titles"][0]["sources"][0]["url"] == "https://www.raiplay.it/programmi/x"
+
+
+def test_youtube_film_collections_reach_the_catalog(tmp_path):
+    (tmp_path / "collezioni.yaml").write_text(
+        "collezioni:\n  Archivio operaio:\n    youtube_film: {canale: '@aamodaamod', min_minuti: 40}\n", encoding="utf-8")
+    from redazione.config import load_config
+    assert load_config(write_config(tmp_path)).collezioni["Archivio operaio"].youtube_film["canale"] == "@aamodaamod"

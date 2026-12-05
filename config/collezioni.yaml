@@ -38,3 +38,38 @@ collezioni:
       - "60 seconds"
       - GUNPLA
       - SANGOKU
+
+  # --- Personaggi ---
+  Arsenio Lupin:
+    keywords: ["arsène lupin", "gentleman thief"]
+    includi_sempre: ["Arsenio Lupin", "Arsène Lupin", "Arsene Lupin"]
+  Lupin III:
+    keywords: ["lupin the third", "lupin iii"]
+    includi_sempre: ["Lupin III", "Lupin the 3rd", "Lupin the Third"]
+    da_tenere_docchio:
+      - Lupin the Third
+      - "Lupin the Third: Part II"
+      - "Lupin the Third: The Castle of Cagliostro"
+  Sherlock Holmes:
+    keywords: ["sherlock holmes", "dr. watson"]
+    includi_sempre: ["Sherlock", "Holmes"]
+
+  # --- Animazione ---
+  Cartoni classici in serie:
+    generi_tmdb: [16]
+    anno_max: 1995
+    solo_serie: true
+
+  # --- Archivi su YouTube (canali ufficiali, solo film interi visibili dall'Italia; verificati il 5/12/2026) ---
+  Archivio operaio (AAMOD):
+    youtube_film: {canale: "@aamodaamod", min_minuti: 40, max_video: 1500}
+  Mosfilm (classici sovietici):
+    youtube_film: {canale: "@mosfilm_eng", min_minuti: 60, max_video: 400}
+  Film&Clips (cinema italiano):
+    youtube_film: {canale: "@filmandclips", min_minuti: 60, lingua: it, max_video: 2000}
+  Archivio Luce:
+    youtube_film: {canale: "@istitutoluce", min_minuti: 40, max_video: 2000}
+
+  # --- Non solo film ---
+  Lezioni di cinema (Cineteca di Bologna):
+    youtube_film: {canale: "@cinetecabologna", min_minuti: 30, max_video: 900}

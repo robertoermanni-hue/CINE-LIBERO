@@ -80,10 +80,15 @@ class Tmdb:
         return list(dict.fromkeys(ids))
 
     def discover_collection(self, kind: str, c: Collection) -> list[int]:
+        if c.solo_serie and kind != "tv":
+            return []
         date_field = "primary_release_date.lte" if kind == "movie" else "first_air_date.lte"
         queries = []
         if c.tmdb_companies:
             queries.append({"with_companies": "|".join(map(str, c.tmdb_companies))})
+        kw_ids = [k for k in (self._keyword_id(n) for n in c.keywords) if k is not None]
+        if kw_ids:
+            queries.append({"with_keywords": "|".join(map(str, kw_ids))})
         if c.generi_tmdb:
             q = {"with_genres": "|".join(map(str, c.generi_tmdb))}
             if c.paese_origine:
@@ -130,7 +135,8 @@ class Tmdb:
             c, title=f"{name} {d.get('original_title') or d.get('original_name') or ''}", year=year,
             companies=[x["id"] for x in d.get("production_companies", [])],
             genre_ids=[g["id"] for g in d.get("genres", [])],
-            countries=list({*countries, *d.get("origin_country", [])}), people=[*directors, *cast])]
+            countries=list({*countries, *d.get("origin_country", [])}), people=[*directors, *cast],
+            kind=kind, keywords=[k["name"] for k in d.get("keywords", {}).get("keywords", d.get("keywords", {}).get("results", []))])]
         episodes = None
         if kind == "tv" and d.get("number_of_episodes"):
             n = d["number_of_episodes"]

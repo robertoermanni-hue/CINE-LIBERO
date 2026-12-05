@@ -125,4 +125,69 @@ def collection_youtube_titles(session, key: str | None, cfg: Config) -> list[Tit
                 out += youtube_titles(session, key, handle, c.name, c.youtube_escludi)
             except Exception as e:
                 log.warning("YouTube %s non disponibile: %s", handle, e)
+        if c.youtube_film:
+            try:
+                out += youtube_films(session, key, c.youtube_film, c.name)
+            except Exception as e:
+                log.warning("YouTube %s non disponibile: %s", c.youtube_film.get("canale"), e)
+    return out
+
+
+# --- Film interi da canali ufficiali (AAMOD, Mosfilm, Film&Clips, Archivio Luce...) ---
+
+DURATION_RE = re.compile(r"P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?")
+YEAR_RE = re.compile(r"\((1[89]\d\d|20\d\d)\)|\b(1[89]\d\d|20[0-2]\d)\b")
+
+
+def _minutes(iso: str) -> int:
+    m = DURATION_RE.fullmatch(iso or "")
+    if not m:
+        return 0
+    d, h, mi, _ = (int(x or 0) for x in m.groups())
+    return d * 1440 + h * 60 + mi
+
+
+def _clean_title(raw: str) -> tuple[str, int | None]:
+    """'The Red Tent (1969) - Kalatozov | Drama | Mosfilm 4K' -> ('The Red Tent', 1969)."""
+    y = YEAR_RE.search(raw)
+    year = int(y.group(1) or y.group(2)) if y else None
+    name = re.split(r"\s+[|–—]\s+|\s+-\s+", raw)[0]
+    name = re.sub(r"\s*\((1[89]\d\d|20\d\d)\)\s*", " ", name).strip(" .-")
+    return name or raw, year
+
+
+def youtube_films(session, key: str, cfg: dict, collection: str) -> list[Title]:
+    """cfg: {"canale": "@handle", "min_minuti": 45, "lingua": "it" (facoltativa), "max_video": 1500}"""
+    ch = get_json(session, f"{API}/channels", params={"part": "contentDetails", "forHandle": cfg["canale"], "key": key})
+    if not ch.get("items"):
+        log.warning("Canale YouTube non trovato: %s", cfg["canale"])
+        return []
+    uploads = ch["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+    ids: list[str] = []
+    for item in _pages(session, "playlistItems", key, part="contentDetails", playlistId=uploads):
+        ids.append(item["contentDetails"]["videoId"])
+        if len(ids) >= cfg.get("max_video", 1500):
+            break
+    min_min, lang = cfg.get("min_minuti", 45), cfg.get("lingua")
+    out: list[Title] = []
+    for i in range(0, len(ids), 50):
+        data = get_json(session, f"{API}/videos", params={
+            "part": "snippet,status,contentDetails", "id": ",".join(ids[i:i + 50]), "key": key})
+        for v in data.get("items", []):
+            st, cd, sn = v.get("status", {}), v.get("contentDetails", {}), v.get("snippet", {})
+            rr = cd.get("regionRestriction", {})
+            blocked = REGION in rr.get("blocked", []) or ("allowed" in rr and REGION not in rr["allowed"])
+            audio = (sn.get("defaultAudioLanguage") or sn.get("defaultLanguage") or "")[:2]
+            minutes = _minutes(cd.get("duration"))
+            if blocked or st.get("privacyStatus") != "public" or minutes < min_min or (lang and audio != lang):
+                continue
+            name, year = _clean_title(sn.get("title", ""))
+            out.append(Title(
+                id=f"yt:v:{v['id']}", kind="movie", title=name, year=year, directors=[], countries=[],
+                runtime_min=minutes, genres=[], subject=shorten(sn.get("description", "")), subject_source="youtube",
+                collections=[collection],
+                sources=[Source(platform="youtube", family="platform", url=f"https://www.youtube.com/watch?v={v['id']}",
+                                start_s=5, ads="short", login=False, lang=audio, downloadable=False,
+                                subs=["it"] if ITALIAN_RE.search(sn.get("title", "")) else [])]))
+    log.info("YouTube %s: %d film interi su %d video", cfg["canale"], len(out), len(ids))
     return out

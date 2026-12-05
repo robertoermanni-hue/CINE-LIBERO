@@ -95,3 +95,38 @@ def test_excluded_words_skip_playlist():
 def test_w_subtitles_marked_multilanguage():
     setup_channel(eps(1, 2, 3), pl_title="After War Gundam X(w/subtitles)")
     assert run()[0].sources[0].subs == ["multi"]
+
+
+from redazione.youtube import youtube_films
+
+
+def setup_uploads(videos):
+    """videos: list of (id, title, minutes, lang, blocked)"""
+    responses.get(f"{API}/channels", json={"items": [{"id": "UC9", "contentDetails": {"relatedPlaylists": {"uploads": "UU9"}}}]})
+    responses.get(f"{API}/playlistItems", json={"items": [{"contentDetails": {"videoId": v[0]}} for v in videos]})
+    responses.get(f"{API}/videos", json={"items": [{
+        "id": v, "snippet": {"title": t, "description": "Un'inchiesta sulle fabbriche.", "defaultAudioLanguage": lang},
+        "status": {"privacyStatus": "public", "embeddable": True},
+        "contentDetails": {"duration": f"PT{m // 60}H{m % 60}M", **({"regionRestriction": {"blocked": ["IT"]}} if b else {})}}
+        for v, t, m, lang, b in videos]})
+
+
+@responses.activate
+def test_full_films_only_long_visible_and_language():
+    setup_uploads([("a", "Trevico-Torino (1973) | AAMOD", 100, "it", False),
+                   ("b", "Spezzone", 5, "it", False),
+                   ("c", "Film bloccato (1960)", 90, "it", True),
+                   ("d", "Filme dublado (1980)", 95, "pt", False)])
+    [t] = youtube_films(http.make_session(), "KEY", {"canale": "@aamodaamod", "min_minuti": 40, "lingua": "it"}, "Archivio operaio")
+    assert t.id == "yt:v:a" and t.kind == "movie" and t.title == "Trevico-Torino" and t.year == 1973
+    assert t.runtime_min == 100 and t.collections == ["Archivio operaio"]
+    s = t.sources[0]
+    assert s.platform == "youtube" and s.url == "https://www.youtube.com/watch?v=a" and s.lang == "it"
+
+
+@responses.activate
+def test_without_language_filter_keeps_all_languages():
+    setup_uploads([("a", "The Red Tent (1969) - Mikhail Kalatozov | Drama | Mosfilm 4K", 120, "en", False),
+                   ("d", "La Tierra (1973) | Mosfilm", 95, "es", False)])
+    out = youtube_films(http.make_session(), "KEY", {"canale": "@mosfilm_eng", "min_minuti": 60}, "Mosfilm")
+    assert [t.title for t in out] == ["The Red Tent", "La Tierra"]
