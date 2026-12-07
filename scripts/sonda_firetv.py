@@ -9,19 +9,15 @@ def post(q, v):
     r = requests.post(GQL, headers=H, data=json.dumps({"query": q, "variables": v}), timeout=30)
     return r.status_code, r.json()
 
-# 1) quali valori ammette l'enum Platform?
-st, d = post('query { __type(name: "Platform") { enumValues { name } } }', {})
-print("Platform enum:", st, [e["name"] for e in (d.get("data") or {}).get("__type", {}).get("enumValues", [])] or d.get("errors"))
-
 Q = """query C($country: Country!, $language: Language!, $first: Int!, $filter: TitleFilter, $p: Platform!) {
   popularTitles(country: $country, first: $first, filter: $filter) { edges { node {
     content(country: $country, language: $language) { title externalIds { tmdbId } }
     offers(country: $country, platform: $p) { monetizationType standardWebURL deeplinkURL(platform: $p) package { clearName } }
   } } } }"""
 for film in ["Godsend - Il male è rinato", "Papà scatenato", "Il ponte di San Luis Rey", "Coyote"]:
-    for p in ["FIRE_TV", "ANDROID_TV", "ANDROID"]:
+    for p in ["FIRE_TV", "FIRETV", "ANDROID_TV"]:
         st, d = post(Q, {"country": "IT", "language": "it", "first": 1, "filter": {"searchQuery": film}, "p": p})
-        if d.get("errors"):
+        if not d.get("data") or d.get("errors"):
             print(film, p, "errore:", json.dumps(d["errors"])[:200]); continue
         for e in d["data"]["popularTitles"]["edges"][:1]:
             for o in e["node"]["offers"]:
