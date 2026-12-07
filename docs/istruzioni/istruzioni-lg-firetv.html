@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>CineLibero su TV LG con Fire TV Stick</title>
+<style>
+  @page { size: A4; margin: 14mm 14mm 14mm 14mm; }
+  :root { --ink:#1a1a1a; --dim:#5a5a5a; --accent:#c8891c; --soft:#fbf4e6; --line:#e4dccb; }
+  * { box-sizing: border-box; }
+  body { font-family: "DejaVu Sans", Arial, sans-serif; color: var(--ink); font-size: 10.6pt; line-height: 1.42; margin: 0; }
+  header { display:flex; align-items:center; gap:12px; border-bottom: 3px solid var(--accent); padding-bottom: 8px; margin-bottom: 10px; }
+  .logo { width: 40px; height: 40px; background:#141414; border-radius:6px; position:relative; flex:none; }
+  .logo::before { content:""; position:absolute; left:9px; top:9px; width:22px; height:22px; background:#E8B04A; }
+  .logo::after { content:""; position:absolute; left:17px; top:14px; border-left:9px solid #141414; border-top:6px solid transparent; border-bottom:6px solid transparent; }
+  h1 { font-size: 18pt; margin: 0; }
+  .sub { color: var(--dim); font-size: 9.5pt; margin: 2px 0 0; }
+  h2 { font-size: 12.5pt; margin: 14px 0 6px; display:flex; align-items:center; gap:8px; break-after: avoid; }
+  h2 .n { background: var(--accent); color:#fff; border-radius: 50%; width: 22px; height: 22px; display:inline-flex; align-items:center; justify-content:center; font-size: 10.5pt; flex:none; }
+  ol { margin: 0 0 4px; padding-left: 22px; }
+  li { margin: 2px 0; }
+  b.k { background: #f1ece2; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-weight: 700; white-space: nowrap; }
+  .link { font-family: "DejaVu Sans Mono", monospace; font-weight: 700; font-size: 12pt; background: #141414; color: #E8B04A; padding: 3px 8px; border-radius: 4px; text-decoration: none; }
+  a { color: #8a5a00; }
+  .box { background: var(--soft); border-left: 4px solid var(--accent); padding: 7px 10px; margin: 8px 0; border-radius: 3px; break-inside: avoid; }
+  .box.warn { background:#fdeeee; border-left-color:#c0392b; }
+  .box p { margin: 2px 0; }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .small { font-size: 9pt; color: var(--dim); }
+  section { break-inside: avoid; }
+  footer { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 8.5pt; color: var(--dim); }
+  table { border-collapse: collapse; width: 100%; font-size: 9.6pt; }
+  td { border-bottom: 1px solid var(--line); padding: 3px 4px; vertical-align: top; }
+  td:first-child { font-weight: 700; white-space: nowrap; width: 30%; }
+  header img { height: 54px; width:auto; border-radius: 6px; flex:none; }
+  .box.key { background:#eef6f5; border-left-color:#2f8f88; }
+  h2 { break-before: auto; }
+  .pb { break-before: page; }
+
+  body { font-size: 10.1pt; line-height: 1.36; } h2 { margin: 10px 0 5px; } .box { margin: 6px 0; padding: 6px 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <img src="../../app/src/main/res/drawable-xhdpi/banner.png" alt="">
+  <div>
+    <h1>CineLibero sulla TV LG con Fire TV Stick</h1>
+    <p class="sub">Installazione con il telecomando della Fire TV · circa 20 minuti · da fare una volta sola</p>
+  </div>
+</header>
+
+<div class="box warn">
+  <p><b>Perché serve la Fire TV Stick.</b> Le TV LG usano il sistema <b>webOS</b>, che non accetta app Android:
+     CineLibero non si può installare sulla TV. Si installa sulla Fire TV Stick collegata alla LG, e da lì funziona tutto.</p>
+</div>
+
+<div class="box">
+  <p><b>Ti serve solo questo indirizzo:</b> &nbsp;<a class="link" href="https://tinyurl.com/cinelibero">tinyurl.com/cinelibero</a></p>
+  <p class="small">Tutto minuscolo, senza “.apk” alla fine. Alternativa identica: <a href="https://is.gd/cinelibero">is.gd/cinelibero</a></p>
+</div>
+
+<section>
+<h2><span class="n">1</span>Collega la Fire TV Stick alla LG</h2>
+<ol>
+  <li>Infila la chiavetta in una presa <b>HDMI</b> della LG (dietro o di lato). Annota il numero: HDMI 1, 2, 3…</li>
+  <li>Alimentala con il <b>suo alimentatore</b> nella presa di corrente, non con la porta USB della TV: spesso è troppo debole.</li>
+  <li>Sul telecomando LG premi <b class="k">Ingresso</b> (o <b class="k">⚙</b> → <b class="k">Ingressi</b>) e scegli l'HDMI della chiavetta.</li>
+  <li>Segui la prima configurazione della Fire TV: lingua, Wi-Fi di casa, accesso con il tuo <b>account Amazon</b> (gratuito, basta quello che usi per gli acquisti).</li>
+</ol>
+</section>
+
+<section class="box key">
+  <p><b>2 · Impostazione della LG: immagine intera</b></p>
+  <ol>
+    <li>Con la Fire TV a schermo, sul telecomando LG premi <b class="k">⚙</b> → <b class="k">Tutte le impostazioni</b> → <b class="k">Immagine</b>.</li>
+    <li><b class="k">Formato immagine</b> (o <i>Impostazioni rapporto d'aspetto</i>) → <b>Originale</b>, e se c'è <b class="k">Just Scan</b> → <b>ON</b>.</li>
+  </ol>
+  <p class="small">Così la LG non ingrandisce il segnale e non taglia i bordi. Vale solo per l'ingresso della chiavetta.</p>
+</section>
+
+<section>
+<h2><span class="n">3</span>Installa Downloader</h2>
+<ol>
+  <li>Dalla schermata principale della Fire TV vai su <b class="k">🔍 Trova</b> → <b class="k">Cerca</b>.</li>
+  <li>Scrivi <b>Downloader</b> e scegli quella di <b>AFTVnews</b> (icona arancione con freccia).</li>
+  <li>Premi <b class="k">Scarica</b> (o <b class="k">Ottieni</b>) e aspetta la fine. Non aprirla ancora.</li>
+</ol>
+</section>
+
+<section>
+<h2><span class="n">4</span>Permetti a Downloader di installare app</h2>
+<ol>
+  <li>Schermata principale → <b class="k">⚙ Impostazioni</b> (ingranaggio a destra) → <b class="k">La mia Fire TV</b>.</li>
+  <li><b>Se vedi già</b> <b class="k">Opzioni sviluppatore</b>, salta all'ultimo passaggio qui sotto.</li>
+  <li><b>Se non la vedi:</b> apri <b class="k">Informazioni</b>, seleziona la prima voce (il nome della chiavetta, es. “Fire TV Stick 4K”)
+      e premi il tasto centrale <b>7 volte</b> finché compare “Sei uno sviluppatore”. Poi premi <b class="k">Indietro</b>.</li>
+  <li><b class="k">Opzioni sviluppatore</b> → <b class="k">Installa app sconosciute</b> → <b class="k">Downloader</b> → <b>ON</b>.<br>
+      <span class="small">Su modelli vecchi la voce si chiama “App da origini sconosciute” → ON → Attiva.</span></li>
+</ol>
+</section>
+
+<section>
+<h2><span class="n">5</span>Scarica e installa CineLibero</h2>
+<ol>
+  <li>Apri <b>Downloader</b> (in <b class="k">App</b>, l'icona con i tre quadratini). Alla richiesta di accesso ai file premi <b class="k">Consenti</b>; chiudi gli avvisi con <b class="k">OK</b>.</li>
+  <li>Nella scheda <b class="k">Home</b> seleziona la casella dell'indirizzo e scrivi <a class="link" href="https://tinyurl.com/cinelibero">tinyurl.com/cinelibero</a></li>
+  <li>Premi <b class="k">Go</b>, poi <b class="k">Installa</b> e <b class="k">Fine</b>.</li>
+  <li>Downloader propone di cancellare il file: <b class="k">Elimina</b> → <b class="k">Elimina</b>. Cancella solo il file, non l'app.</li>
+  <li>Per metterla in vista: <b class="k">App</b> → seleziona CineLibero → tasto <b class="k">☰</b> → <b class="k">Sposta</b> → mettila tra le prime.</li>
+</ol>
+</section>
+
+<section class="box key">
+  <p><b>6 · Impostazione della Fire TV: frequenza dei fotogrammi spenta</b></p>
+  <ol>
+    <li><b class="k">⚙ Impostazioni</b> → <b class="k">Display e audio</b> → <b class="k">Display</b>.</li>
+    <li><b class="k">Adatta frequenza fotogrammi originale</b> (in inglese <i>Match Original Frame Rate</i>) → <b>OFF</b>.</li>
+  </ol>
+  <p class="small">Perché: se la chiavetta cambia frequenza quando un film parte, alcune app (Rakuten) mostrano solo una parte dell'immagine.
+     Sulla Strong è stata questa la causa.</p>
+</section>
+
+<section>
+<h2><span class="n">7</span>Installa le app delle piattaforme</h2>
+<p>Da <b class="k">🔍 Trova</b> → <b class="k">Cerca</b> installa: <b>RaiPlay</b>, <b>Mediaset Infinity</b>, <b>Pluto TV</b>, <b>Rakuten TV</b>,
+   <b>Plex</b>, <b>YouTube</b>, e se ci sono <b>Arte</b> e <b>CHILI</b>. Se un'app non esiste per Fire TV, CineLibero usa un'altra fonte quando il film ce l'ha.</p>
+<p>Al primo film su <b>RaiPlay, Mediaset Infinity, Rakuten e Plex</b> accedi con un account gratuito: una volta sola.</p>
+</section>
+
+<section class="box">
+  <p><b>8 · Prima prova sulla Fire TV</b></p>
+  <p>I modi di aprire i film sono stati regolati sulla Strong. Sulla Fire TV fai la stessa prova:
+     CineLibero → <b class="k">Impostazioni</b> → <b class="k">Banco di prova piattaforme</b>, premi i pulsanti con ✓ di ogni piattaforma
+     e annota quali aprono il film giusto e intero. Se qualcuno sbaglia, mandami la foto della pagina e i numeri dei pulsanti.</p>
+</section>
+
+<div class="grid">
+<section class="box">
+  <p><b>Uso col telecomando</b></p>
+  <table>
+    <tr><td>◀ sinistra</td><td>apre il menu (Cerca, Da vedere, Registi, Attori, Generi…)</td></tr>
+    <tr><td>Tasto centrale</td><td>apre il dettaglio: fonti, ☆ stella, ＋ Da vedere, ✓ Visto</td></tr>
+    <tr><td>Una fonte</td><td>apre il film direttamente nell'app della piattaforma</td></tr>
+    <tr><td>Indietro</td><td>torna a CineLibero; due volte di fila per uscire</td></tr>
+  </table>
+</section>
+<section class="box warn">
+  <p><b>Se qualcosa non va</b></p>
+  <ol>
+    <li><b>Immagine tagliata:</b> controlla i punti 2 e 6. Intanto <b class="k">Indietro</b> e di nuovo <b class="k">Play</b>.</li>
+    <li><b>Il film non si apre:</b> CineLibero → <b class="k">Impostazioni</b> → <b class="k">Mostra come si apre</b> ON, riprova e annota il messaggio.</li>
+    <li><b>Download bloccato:</b> collega la chiavetta all'<b>hotspot del telefono</b> (<b class="k">⚙ Impostazioni</b> → <b class="k">Rete</b>), riscarica, poi torna al Wi-Fi di casa.</li>
+  </ol>
+</section>
+</div>
+
+<section>
+<h2><span class="n">9</span>Aggiornamenti</h2>
+<p><b>Il catalogo</b> si aggiorna da solo ogni notte; per averlo subito: CineLibero → <b class="k">Impostazioni</b> → <b class="k">Aggiorna il catalogo adesso</b>.
+   <b>L'app</b>, quando ti avviso: Downloader → <a class="link" href="https://tinyurl.com/cinelibero">tinyurl.com/cinelibero</a> → <b class="k">Go</b> → <b class="k">Installa</b>.
+   Stelle e “Da vedere” restano.</p>
+</section>
+
+<footer>
+  CineLibero · app personale di Roberto Ermanni · versione pubblicata su
+  <a href="https://github.com/robertoermanni-hue/CINE-LIBERO/releases/tag/app">github.com/robertoermanni-hue/CINE-LIBERO/releases/tag/app</a>
+  · Dati: TMDB. Disponibilità: JustWatch.
+</footer>
+
+</body>
+</html>

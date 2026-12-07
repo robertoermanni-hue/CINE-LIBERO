@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>CineLibero sulla Strong</title>
+<style>
+  @page { size: A4; margin: 14mm 14mm 14mm 14mm; }
+  :root { --ink:#1a1a1a; --dim:#5a5a5a; --accent:#c8891c; --soft:#fbf4e6; --line:#e4dccb; }
+  * { box-sizing: border-box; }
+  body { font-family: "DejaVu Sans", Arial, sans-serif; color: var(--ink); font-size: 10.6pt; line-height: 1.42; margin: 0; }
+  header { display:flex; align-items:center; gap:12px; border-bottom: 3px solid var(--accent); padding-bottom: 8px; margin-bottom: 10px; }
+  .logo { width: 40px; height: 40px; background:#141414; border-radius:6px; position:relative; flex:none; }
+  .logo::before { content:""; position:absolute; left:9px; top:9px; width:22px; height:22px; background:#E8B04A; }
+  .logo::after { content:""; position:absolute; left:17px; top:14px; border-left:9px solid #141414; border-top:6px solid transparent; border-bottom:6px solid transparent; }
+  h1 { font-size: 18pt; margin: 0; }
+  .sub { color: var(--dim); font-size: 9.5pt; margin: 2px 0 0; }
+  h2 { font-size: 12.5pt; margin: 14px 0 6px; display:flex; align-items:center; gap:8px; break-after: avoid; }
+  h2 .n { background: var(--accent); color:#fff; border-radius: 50%; width: 22px; height: 22px; display:inline-flex; align-items:center; justify-content:center; font-size: 10.5pt; flex:none; }
+  ol { margin: 0 0 4px; padding-left: 22px; }
+  li { margin: 2px 0; }
+  b.k { background: #f1ece2; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-weight: 700; white-space: nowrap; }
+  .link { font-family: "DejaVu Sans Mono", monospace; font-weight: 700; font-size: 12pt; background: #141414; color: #E8B04A; padding: 3px 8px; border-radius: 4px; text-decoration: none; }
+  a { color: #8a5a00; }
+  .box { background: var(--soft); border-left: 4px solid var(--accent); padding: 7px 10px; margin: 8px 0; border-radius: 3px; break-inside: avoid; }
+  .box.warn { background:#fdeeee; border-left-color:#c0392b; }
+  .box p { margin: 2px 0; }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .small { font-size: 9pt; color: var(--dim); }
+  section { break-inside: avoid; }
+  footer { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 8.5pt; color: var(--dim); }
+  table { border-collapse: collapse; width: 100%; font-size: 9.6pt; }
+  td { border-bottom: 1px solid var(--line); padding: 3px 4px; vertical-align: top; }
+  td:first-child { font-weight: 700; white-space: nowrap; width: 30%; }
+  header img { height: 54px; width:auto; border-radius: 6px; flex:none; }
+  .box.key { background:#eef6f5; border-left-color:#2f8f88; }
+  h2 { break-before: auto; }
+  .pb { break-before: page; }
+
+</style>
+</head>
+<body>
+
+<header>
+  <img src="../../app/src/main/res/drawable-xhdpi/banner.png" alt="">
+  <div>
+    <h1>CineLibero sulla chiavetta Strong</h1>
+    <p class="sub">Android TV 14 · installazione con il solo telecomando · circa 10 minuti · da fare una volta sola</p>
+  </div>
+</header>
+
+<div class="box">
+  <p><b>Ti serve solo questo indirizzo:</b> &nbsp;<a class="link" href="https://tinyurl.com/cinelibero">tinyurl.com/cinelibero</a></p>
+  <p class="small">Tutto minuscolo, senza “.apk” alla fine. Alternativa identica: <a href="https://is.gd/cinelibero">is.gd/cinelibero</a></p>
+</div>
+
+<section>
+<h2><span class="n">1</span>Installa Downloader</h2>
+<ol>
+  <li>Dalla schermata principale apri il <b class="k">Google Play Store</b> (lo trovi tra le app).</li>
+  <li>Cerca <b>Downloader</b> e scegli quella di <b>AFTVnews</b> (icona arancione con la freccia).</li>
+  <li>Premi <b class="k">Installa</b> e aspetta la fine. Non aprirla ancora.</li>
+</ol>
+</section>
+
+<section>
+<h2><span class="n">2</span>Permetti a Downloader di installare app</h2>
+<ol>
+  <li>Schermata principale → <b class="k">⚙ Impostazioni</b> (ingranaggio in alto a destra).</li>
+  <li><b class="k">Preferenze dispositivo</b> → <b class="k">Sicurezza e limitazioni</b> → <b class="k">Origini sconosciute</b>.<br>
+      <span class="small">Se non la trovi lì: <b class="k">Impostazioni</b> → <b class="k">App</b> → <b class="k">Sicurezza e limitazioni</b> → <b class="k">Origini sconosciute</b>.</span></li>
+  <li>Nell'elenco accendi <b class="k">Downloader</b> → <b>ON</b>.</li>
+</ol>
+</section>
+
+<section>
+<h2><span class="n">3</span>Scarica e installa CineLibero</h2>
+<ol>
+  <li>Apri <b>Downloader</b>. Alla richiesta di accesso ai file premi <b class="k">Consenti</b>; chiudi eventuali avvisi con <b class="k">OK</b>.</li>
+  <li>Nella scheda <b class="k">Home</b> seleziona la casella dell'indirizzo e scrivi <a class="link" href="https://tinyurl.com/cinelibero">tinyurl.com/cinelibero</a></li>
+  <li>Premi <b class="k">Go</b>. Il file è piccolo: pochi secondi.</li>
+  <li>Alla domanda “Vuoi installare questa app?” premi <b class="k">Installa</b>, poi <b class="k">Fine</b>.</li>
+  <li>Downloader propone di cancellare il file scaricato: <b class="k">Elimina</b> → <b class="k">Elimina</b>. Cancella solo il file, non l'app.</li>
+</ol>
+</section>
+
+<section>
+<h2><span class="n">4</span>Apri CineLibero e mettila in vista</h2>
+<ol>
+  <li>Schermata principale → riga <b class="k">App</b> (o <b class="k">Le tue app</b>) → <b>CineLibero</b>.</li>
+  <li>Per averla tra le prime: selezionala, <b>tieni premuto</b> il tasto centrale → <b class="k">Sposta</b> (o <b class="k">Aggiungi ai preferiti</b>) → mettila dove vuoi.</li>
+  <li>Al primo avvio scarica il catalogo dei film (pochi secondi). Poi si apre subito.</li>
+</ol>
+</section>
+
+<section class="box key">
+  <p><b>5 · Impostazione importante: frequenza dei fotogrammi su “Mai”</b></p>
+  <ol>
+    <li><b class="k">⚙ Impostazioni</b> → <b class="k">Preferenze dispositivo</b> → <b class="k">Display e audio</b>.</li>
+    <li><b class="k">Corrispondenza frequenza fotogrammi</b> (può chiamarsi <i>Adatta frequenza dei contenuti</i>) → <b>Mai</b>.<br>
+        <span class="small">Non “Sempre” e non “Solo senza interruzioni”.</span></li>
+  </ol>
+  <p class="small">Perché: con “Sempre” la chiavetta cambia la frequenza dello schermo quando un film parte, e Rakuten mostra solo
+     l'angolo in alto a sinistra dell'immagine. Con “Mai” l'immagine è sempre intera, in tutte le app.</p>
+</section>
+
+<section>
+<h2><span class="n">6</span>Installa le app delle piattaforme</h2>
+<p>CineLibero apre i film dentro le app ufficiali, quindi devono essere installate. Dal <b class="k">Play Store</b> cerca e installa:
+   <b>RaiPlay</b>, <b>Mediaset Infinity</b>, <b>Pluto TV</b>, <b>Rakuten TV</b>, <b>Plex</b>, <b>Arte</b>, <b>CHILI</b>, <b>YouTube</b>
+   (quest'ultima di solito c'è già).</p>
+<p>Al primo film su <b>RaiPlay, Mediaset Infinity, Rakuten e Plex</b> ti chiedono di accedere con un account gratuito:
+   lo fai una volta sola, poi restano collegate.</p>
+</section>
+
+<div class="grid">
+<section class="box">
+  <p><b>Uso col telecomando</b></p>
+  <table>
+    <tr><td>◀ sinistra</td><td>apre il menu (Cerca, Da vedere, Registi, Attori, Generi…)</td></tr>
+    <tr><td>Frecce</td><td>si muovono tra le schede</td></tr>
+    <tr><td>Tasto centrale</td><td>apre il dettaglio: fonti, ☆ stella, ＋ Da vedere, ✓ Visto</td></tr>
+    <tr><td>Una fonte</td><td>apre il film direttamente nell'app della piattaforma</td></tr>
+    <tr><td>Indietro</td><td>dalla piattaforma torna a CineLibero; due volte di fila per uscire</td></tr>
+  </table>
+</section>
+<section class="box warn">
+  <p><b>Se qualcosa non va</b></p>
+  <ol>
+    <li><b>Immagine tagliata:</b> controlla il punto 5. Intanto premi <b class="k">Indietro</b> e di nuovo <b class="k">Play</b>.</li>
+    <li><b>Il film non si apre:</b> in CineLibero → <b class="k">Impostazioni</b> → accendi <b class="k">Mostra come si apre</b>,
+        riprova e annota il messaggio che compare in basso.</li>
+    <li><b>Download bloccato:</b> collega la chiavetta all'<b>hotspot del telefono</b>
+        (<b class="k">Impostazioni</b> → <b class="k">Rete e Internet</b>), riscarica, poi torna al Wi-Fi di casa.</li>
+  </ol>
+</section>
+</div>
+
+<section>
+<h2><span class="n">7</span>Aggiornamenti</h2>
+<p><b>Il catalogo dei film</b> si aggiorna da solo ogni notte. Per averlo subito: CineLibero → <b class="k">Impostazioni</b> →
+   <b class="k">Aggiorna il catalogo adesso</b>.</p>
+<p><b>L'app</b>, quando ti avviso che c'è una nuova versione: Downloader → stesso indirizzo
+   <a class="link" href="https://tinyurl.com/cinelibero">tinyurl.com/cinelibero</a> → <b class="k">Go</b> → <b class="k">Installa</b>.
+   Si installa sopra la vecchia: stelle e “Da vedere” restano.</p>
+</section>
+
+<footer>
+  CineLibero · app personale di Roberto Ermanni · versione pubblicata su
+  <a href="https://github.com/robertoermanni-hue/CINE-LIBERO/releases/tag/app">github.com/robertoermanni-hue/CINE-LIBERO/releases/tag/app</a>
+  · Dati: TMDB. Disponibilità: JustWatch.
+</footer>
+
+</body>
+</html>
