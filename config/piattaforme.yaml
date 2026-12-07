@@ -5,7 +5,7 @@
 #   (tv, tv_pulito, telefono, pagina, pagina_libera, ricerca): va per primo, poi gli altri come riserva.
 piattaforme:
   raiplay:   {name: RaiPlay,           tmdb_provider_ids: [222], start_s: 10, ads: breaks, login: true,  android_package: it.rainet.androidtv, metodo: telefono}  # banco di prova 7/12: apre la scheda con il tasto Play
-  mediaset:  {name: Mediaset Infinity, tmdb_provider_ids: [359], start_s: 12, ads: breaks, login: true,  android_package: it.mediaset.infinitytv, metodo: tv}  # banco di prova 7/12: dritto allo streaming
+  mediaset:  {name: Mediaset Infinity, tmdb_provider_ids: [359], start_s: 12, ads: breaks, login: true,  android_package: it.mediaset.infinitytv, metodo: telefono}  # banco di prova 7/12: pulsanti 1 (telefono) e 2 (pagina) dritti allo streaming; JustWatch non dà il collegamento "tv"
   la7:       {name: La7,               tmdb_provider_ids: [],    start_s: 10, ads: breaks, login: false, android_package: it.la7.tv}
   pluto:     {name: Pluto TV,          tmdb_provider_ids: [300], start_s: 6,  ads: breaks, login: false, android_package: tv.pluto.android, metodo: tv}  # banco di prova 7/12
   rakuten:   {name: Rakuten TV,        tmdb_provider_ids: [35],  start_s: 10, ads: short,  login: true,  android_package: tv.wuaki.apptv, nuovo_task: true, metodo: tv_pulito}  # banco di prova 7/12: tv_pulito e tv portano dritti al play
