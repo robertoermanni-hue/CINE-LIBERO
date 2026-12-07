@@ -1,16 +1,17 @@
 # Tempi d'avvio STIMATI: da sostituire con le misure fatte sulla chiavetta (Task 0-C).
 # tmdb_provider_ids: codici reali letti dalla prima esecuzione (1 dicembre 2026).
 # android_package: DA VERIFICARE sulla chiavetta prima del piano 2. (Rakuten TV: tv.wuaki.apptv, dai collegamenti JustWatch)
-# metodo: auto (collegamento diretto, poi pagina, poi ricerca) | pagina (salta il collegamento diretto) | app (solo ricerca/app)
+# metodo: auto (collegamento diretto, poi pagina, poi ricerca) | pagina | app | oppure un pulsante del banco di prova
+#   (tv, tv_pulito, telefono, pagina, pagina_libera, ricerca): va per primo, poi gli altri come riserva.
 piattaforme:
-  raiplay:   {name: RaiPlay,           tmdb_provider_ids: [222], start_s: 10, ads: breaks, login: true,  android_package: it.rainet.androidtv}
-  mediaset:  {name: Mediaset Infinity, tmdb_provider_ids: [359], start_s: 12, ads: breaks, login: true,  android_package: it.mediaset.infinitytv}
+  raiplay:   {name: RaiPlay,           tmdb_provider_ids: [222], start_s: 10, ads: breaks, login: true,  android_package: it.rainet.androidtv, metodo: telefono}  # banco di prova 7/12: apre la scheda con il tasto Play
+  mediaset:  {name: Mediaset Infinity, tmdb_provider_ids: [359], start_s: 12, ads: breaks, login: true,  android_package: it.mediaset.infinitytv, metodo: tv}  # banco di prova 7/12: dritto allo streaming
   la7:       {name: La7,               tmdb_provider_ids: [],    start_s: 10, ads: breaks, login: false, android_package: it.la7.tv}
-  pluto:     {name: Pluto TV,          tmdb_provider_ids: [300], start_s: 6,  ads: breaks, login: false, android_package: tv.pluto.android}
-  rakuten:   {name: Rakuten TV,        tmdb_provider_ids: [35],  start_s: 10, ads: short,  login: true,  android_package: tv.wuaki.apptv, nuovo_task: true, metodo: app}  # aperta come dalla home TV: il collegamento diretto sposta/ingrandisce il video (verificato dall'utente 3 volte)
-  plex:      {name: Plex,              tmdb_provider_ids: [538], start_s: 8,  ads: breaks, login: true,  android_package: com.plexapp.android}
+  pluto:     {name: Pluto TV,          tmdb_provider_ids: [300], start_s: 6,  ads: breaks, login: false, android_package: tv.pluto.android, metodo: tv}  # banco di prova 7/12
+  rakuten:   {name: Rakuten TV,        tmdb_provider_ids: [35],  start_s: 10, ads: short,  login: true,  android_package: tv.wuaki.apptv, nuovo_task: true, metodo: tv_pulito}  # banco di prova 7/12: tv_pulito e tv portano dritti al play
+  plex:      {name: Plex,              tmdb_provider_ids: [538], start_s: 8,  ads: breaks, login: true,  android_package: com.plexapp.android, metodo: tv}  # banco di prova 7/12: tv, tv_pulito e pagina funzionano
   serially:  {name: Serially,          tmdb_provider_ids: [696], start_s: 10, ads: breaks, login: true,  android_package: ""}
-  arte:      {name: Arte,              tmdb_provider_ids: [234], start_s: 6,  ads: none,   login: false, android_package: tv.arte.plus7}
+  arte:      {name: Arte,              tmdb_provider_ids: [234], start_s: 6,  ads: none,   login: false, android_package: tv.arte.plus7, metodo: telefono}  # banco di prova 7/12: telefono e pagina, velocissima
   chili:     {name: CHILI,             tmdb_provider_ids: [40],  start_s: 10, ads: breaks, login: true,  android_package: ""}
   youtube:   {name: YouTube,           tmdb_provider_ids: [],    start_s: 5,  ads: short,  login: false, android_package: com.google.android.youtube.tv}
   archive:   {name: Internet Archive,  tmdb_provider_ids: [],    start_s: 2,  ads: none,   login: false, android_package: ""}
