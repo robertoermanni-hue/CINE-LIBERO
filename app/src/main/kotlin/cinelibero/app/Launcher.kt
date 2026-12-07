@@ -45,8 +45,9 @@ class Launcher(private val context: Context) {
         is LaunchStep.OpenIntentUri -> {
             // Collegamento diretto (da JustWatch) che apre l'app ufficiale sulla scheda del film.
             val intent = runCatching { Intent.parseUri(step.uri, Intent.URI_INTENT_SCHEME) }.getOrNull()
+            if (intent != null && step.fresh) intent.flags = 0 // app "ripulita": niente flag ereditati dal collegamento
             intent != null && intent.apply { selector = null }.resolveActivity(context.packageManager) != null &&
-                start(intent, from, ownTask)
+                start(intent, from, ownTask, fresh = step.fresh)
         }
         is LaunchStep.OpenUrl -> start(Intent(Intent.ACTION_VIEW, Uri.parse(step.url)).apply {
             step.pkg?.let { setPackage(it) }
@@ -75,7 +76,34 @@ class Launcher(private val context: Context) {
         }
     }
 
-    private fun start(intent: Intent, from: Context, ownTask: Boolean = false): Boolean = try {
+    /** Banco di prova: prova un solo metodo. */
+    fun runOne(step: LaunchStep, title: String, from: Context, ownTask: Boolean): Boolean = tryStep(step, title, from, ownTask)
+
+    /** Banco di prova: la TV ha un'app capace di gestire questo metodo? (senza aprirla) */
+    fun canHandle(step: LaunchStep): Boolean = runCatching {
+        val pm = context.packageManager
+        when (step) {
+            is LaunchStep.OpenIntentUri -> Intent.parseUri(step.uri, Intent.URI_INTENT_SCHEME).apply { selector = null }.resolveActivity(pm) != null
+            is LaunchStep.OpenUrl -> Intent(Intent.ACTION_VIEW, Uri.parse(step.url)).apply { step.pkg?.let { setPackage(it) } }.resolveActivity(pm) != null
+            is LaunchStep.SearchInApp -> Intent(Intent.ACTION_SEARCH).setPackage(step.pkg).resolveActivity(pm) != null
+            is LaunchStep.OpenApp -> (pm.getLeanbackLaunchIntentForPackage(step.pkg) ?: pm.getLaunchIntentForPackage(step.pkg)) != null
+            else -> true
+        }
+    }.getOrDefault(false)
+
+    /** Banco di prova: app installate il cui nome tecnico ricorda una piattaforma (per scoprire le varianti Fire TV). */
+    fun platformPackages(): List<String> {
+        val keys = listOf("rai", "wuaki", "rakuten", "plex", "pluto", "mediaset", "la7", "youtube", "arte", "serially", "chili")
+        return installedApps().entries.filter { (p, l) -> keys.any { k -> p.lowercase().contains(k) || l.lowercase().contains(k) } }
+            .map { "${it.value} — ${it.key}" }
+    }
+
+    private fun start(intent: Intent, from: Context, ownTask: Boolean = false, fresh: Boolean = false): Boolean = try {
+        if (fresh) {
+            // Come dalla home della TV: task nuovo e azzerato.
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            from.startActivity(intent)
+        } else {
         // Di norma la piattaforma si apre "sopra" CineLibero (stesso task, senza NEW_TASK):
         // con Indietro si torna a CineLibero, come verificato sulla TV dell'utente.
         // Eccezione (ownTask, es. Rakuten): task separato, altrimenti la riproduzione esce spostata.
@@ -83,6 +111,7 @@ class Launcher(private val context: Context) {
         if (from !is android.app.Activity || (external && ownTask)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         else intent.flags = intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK.inv()
         from.startActivity(intent)
+        }
         true
     } catch (e: ActivityNotFoundException) { false } catch (e: SecurityException) { false }
 

@@ -40,6 +40,7 @@ sealed interface Screen {
     data class Detail(val id: String) : Screen
     data object Search : Screen
     data object Settings : Screen
+    data object Bench : Screen
 }
 
 enum class NameKind { Directors, Actors, Genres, Collections }
@@ -153,6 +154,30 @@ class AppState(app: Application) : AndroidViewModel(app) {
             android.widget.Toast.makeText(getApplication(), "${lib.catalog.platformName(s.platform)}: ${used.label}" +
                 (pkg?.let { " · $it" } ?: ""), android.widget.Toast.LENGTH_LONG).show()
         }
+    }
+
+    /** Banco di prova: per ogni piattaforma, l'app trovata e un film d'esempio con tutti i metodi possibili. */
+    data class BenchRow(val platform: String, val name: String, val pkg: String?, val title: Title?,
+                        val variants: List<Triple<String, LaunchStep, Boolean>>)
+
+    fun benchRows(): List<BenchRow> {
+        val lib = library ?: return emptyList()
+        val installed = launcher.installedApps()
+        return lib.catalog.platforms.entries.filter { it.key !in setOf("archive", "youtube") }.map { (key, p) ->
+            val pkg = LaunchPlan.findInstalled(p.androidPackage, p.name, installed)
+            val sample = lib.catalog.titles.firstOrNull { t -> t.sources.any { it.platform == key && (it.deeplinkTv != null || it.filmPage != null) } }
+                ?: lib.catalog.titles.firstOrNull { t -> t.sources.any { it.platform == key } }
+            val src = sample?.sources?.first { it.platform == key }
+            val vars = src?.let { LaunchPlan.variants(it, lib.catalog, pkg).map { (k, st) -> Triple(k, st, launcher.canHandle(st)) } }.orEmpty()
+            BenchRow(key, p.name, pkg, sample, vars)
+        }
+    }
+
+    fun tryVariant(row: BenchRow, step: LaunchStep, from: Ctx) {
+        val t = row.title ?: return
+        val ownTask = library?.catalog?.platforms?.get(row.platform)?.newTask == true
+        if (!launcher.runOne(step, t.title, from, ownTask))
+            android.widget.Toast.makeText(getApplication(), "Questo metodo non è accettato dalla TV", android.widget.Toast.LENGTH_SHORT).show()
     }
 
     fun warmUp(t: Title) {

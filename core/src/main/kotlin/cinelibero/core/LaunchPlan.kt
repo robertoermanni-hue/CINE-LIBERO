@@ -6,7 +6,10 @@ sealed interface LaunchStep {
     val label: String
 
     data class PlayInApp(val url: String) : LaunchStep { override val label get() = "lettore di CineLibero" }
-    data class OpenIntentUri(val uri: String) : LaunchStep { override val label get() = "collegamento diretto" }
+    /** [fresh] = l'app di destinazione parte "ripulita" (task nuovo e azzerato), come aperta dalla home. */
+    data class OpenIntentUri(val uri: String, val fresh: Boolean = false) : LaunchStep {
+        override val label get() = if (fresh) "collegamento diretto (app ripulita)" else "collegamento diretto"
+    }
     data class OpenUrl(val url: String, val pkg: String?) : LaunchStep {
         override val label get() = if (pkg != null) "pagina del film nell'app" else "pagina del film nel browser"
     }
@@ -34,6 +37,14 @@ object LaunchPlan {
         val platform = c.platforms[s.platform]
         val name = c.platformName(s.platform)
         val method = platform?.method ?: "auto"
+        // Metodo preferito scelto col banco di prova (es. "tv_pulito"): va per primo, poi gli altri come riserva.
+        if (method !in setOf("auto", "pagina", "app")) {
+            val pkg0 = findInstalled(platform?.androidPackage, name, installed)
+            val preferred = variants(s, c, pkg0).firstOrNull { it.first == method }?.second
+            val rest = steps(s, c.copy(platforms = c.platforms + (s.platform to (platform ?: Platform(name)).copy(method = "auto"))),
+                installed, tv, title)
+            return listOfNotNull(preferred) + rest.filter { it != preferred }
+        }
         val deeplink = (if (tv) s.deeplinkTv else s.deeplinkPhone).takeIf { method == "auto" }
         val page = s.filmPage.takeIf { method != "app" }
         val pkg = findInstalled(platform?.androidPackage, name, installed)
@@ -51,6 +62,25 @@ object LaunchPlan {
             steps += LaunchStep.OpenStore(platform?.androidPackage.orEmpty(), name)
         }
         return steps
+    }
+
+    /** Tutti i modi possibili di aprire una fonte, in ordine, per il banco di prova e per il metodo preferito. */
+    fun variants(s: Source, c: Catalog, pkg: String?): List<Pair<String, LaunchStep>> {
+        val out = mutableListOf<Pair<String, LaunchStep>>()
+        s.deeplinkTv?.let { out += "tv" to LaunchStep.OpenIntentUri(it); out += "tv_pulito" to LaunchStep.OpenIntentUri(it, fresh = true) }
+        s.deeplinkPhone?.let {
+            out += "telefono" to (if (it.startsWith("intent:")) LaunchStep.OpenIntentUri(it) else LaunchStep.OpenUrl(it, pkg))
+        }
+        s.filmPage?.let { page ->
+            if (pkg != null) out += "pagina" to LaunchStep.OpenUrl(page, pkg)
+            out += "pagina_libera" to LaunchStep.OpenUrl(page, null)
+        }
+        val query = s.query ?: ""
+        if (pkg != null) {
+            out += "ricerca" to LaunchStep.SearchInApp(pkg, query)
+            out += "app" to LaunchStep.OpenApp(pkg, query)
+        }
+        return out
     }
 
     fun findInstalled(expectedPkg: String?, name: String, installed: Map<String, String>): String? {

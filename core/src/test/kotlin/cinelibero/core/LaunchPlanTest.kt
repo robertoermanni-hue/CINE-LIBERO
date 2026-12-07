@@ -115,3 +115,27 @@ class MethodOverrideTest {
         assertEquals("app (titolo copiato)", LaunchStep.OpenApp("p", "q").label)
     }
 }
+
+class VariantsTest {
+    private val c = sample()
+    private val rk = Source(platform = "raiplay", url = "https://www.raiplay.it/programmi/x",
+        deeplinkTv = "intent://tv#Intent;end", deeplinkPhone = "https://www.raiplay.it/programmi/x", query = "X")
+
+    @Test fun allVariantsListedInOrder() {
+        val v = LaunchPlan.variants(rk, c, "it.rai.tv")
+        assertEquals(listOf("tv", "tv_pulito", "telefono", "pagina", "pagina_libera", "ricerca", "app"), v.map { it.first })
+        assertEquals(LaunchStep.OpenIntentUri("intent://tv#Intent;end", fresh = true), v[1].second)
+    }
+
+    @Test fun missingDataSkipsVariants() {
+        val bare = Source(platform = "raiplay", url = "u", query = "X")
+        assertEquals(listOf("ricerca", "app"), LaunchPlan.variants(bare, c, "it.rai.tv").map { it.first })
+    }
+
+    @Test fun preferredMethodGoesFirstThenTheRest() {
+        val cat = Catalog.parse("""{"platforms":{"raiplay":{"name":"RaiPlay","method":"tv_pulito"}}}""")
+        val steps = LaunchPlan.steps(rk, cat, mapOf("it.rai.tv" to "RaiPlay"), tv = true)
+        assertEquals(LaunchStep.OpenIntentUri("intent://tv#Intent;end", fresh = true), steps.first())
+        assertEquals(LaunchStep.OpenApp("it.rai.tv", "X"), steps.last())
+    }
+}

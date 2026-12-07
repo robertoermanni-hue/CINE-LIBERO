@@ -187,6 +187,7 @@ private fun Content(state: AppState, tv: Boolean) {
         is Screen.Detail -> state.title(screen.id)?.let { DetailScreen(state, it) }
         Screen.Search -> SearchScreen(state, tv)
         Screen.Settings -> SettingsScreen(state)
+        Screen.Bench -> BenchScreen(state)
     }
 }
 
@@ -422,6 +423,7 @@ private fun SettingsScreen(state: AppState) {
             }
         }
         OutlinedButton(onClick = { state.refresh() }) { Text("Aggiorna il catalogo adesso") }
+        OutlinedButton(onClick = { state.go(Screen.Bench) }) { Text("Banco di prova piattaforme") }
         OutlinedButton(onClick = { state.setShowHowValue(!state.showHow) }) {
             Text(if (state.showHow) "Mostra come si apre: ACCESO" else "Mostra come si apre: spento")
         }
@@ -431,5 +433,42 @@ private fun SettingsScreen(state: AppState) {
             color = Dim,
         )
         catalog?.let { Text(it.attribution, color = Dim, fontSize = 12.sp) }
+        Text("CineLibero versione ${BuildConfig.VERSION_NAME}", color = Dim, fontSize = 12.sp)
+    }
+}
+
+
+/** Banco di prova: per ogni piattaforma prova uno per uno i metodi di apertura. ✓ = la TV lo accetta. */
+@Composable
+private fun BenchScreen(state: AppState) {
+    val context = LocalContext.current
+    val rows = remember(state.library) { state.benchRows() }
+    val pkgs = remember { state.launcher.platformPackages() }
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+        item {
+            Header("Banco di prova")
+            Text("Premi i pulsanti uno alla volta: guarda se si apre il FILM giusto, a schermo intero e centrato. " +
+                "Poi torna qui con Indietro. Alla fine manda una foto di questa pagina con i risultati.",
+                color = Dim, fontSize = 13.sp)
+            Spacer(Modifier.height(6.dp))
+            Text("App trovate sulla TV: " + (pkgs.joinToString("  ·  ").ifBlank { "nessuna" }), color = Dim, fontSize = 11.sp)
+            Text("CineLibero ${BuildConfig.VERSION_NAME}", color = Dim, fontSize = 11.sp)
+        }
+        items(rows.size) { i ->
+            val r = rows[i]
+            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).background(CardBg, CardShape).padding(10.dp)) {
+                Text("${r.name}  ·  app: ${r.pkg ?: "NON INSTALLATA"}", color = Accent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text("Film di prova: ${r.title?.title ?: "nessuno"}", color = Color.White, fontSize = 13.sp)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
+                    items(r.variants.size) { n ->
+                        val (key, step, ok) = r.variants[n]
+                        OutlinedButton(onClick = { state.tryVariant(r, step, context) },
+                            contentPadding = PaddingValues(horizontal = 8.dp)) {
+                            Text("${n + 1} ${if (ok) "✓" else "✗"} $key", fontSize = 11.sp, color = if (ok) Color.White else Dim)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
