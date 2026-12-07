@@ -23,11 +23,14 @@ log = logging.getLogger(__name__)
 
 
 def _search(session, text: str, kind: str) -> list[dict]:
+    """Risultati del catalogo Plex vero e proprio (blocco "plex"); quelli "external" non si guardano su Plex."""
     data = get_json(session, SEARCH, headers=HEADERS, params={
         "query": text, "limit": 15, "searchTypes": "tv" if kind == "tv" else "movies",
         "includeMetadata": 1, "searchProviders": "discover,plexAVOD"})
     out = []
     for block in data.get("MediaContainer", {}).get("SearchResults", []) or []:
+        if block.get("id") not in (None, "plex"):
+            continue
         for item in block.get("SearchResult", []) or []:
             md = item.get("Metadata") or {}
             if md.get("slug"):
@@ -35,13 +38,53 @@ def _search(session, text: str, kind: str) -> list[dict]:
     return out
 
 
+def _names(t: Title) -> set[str]:
+    """Titolo italiano, originale e le sue parti ("Why We Fight: The Nazis Strike" -> anche "The Nazis Strike")."""
+    out = set()
+    for x in (t.title, t.original_title):
+        if not x:
+            continue
+        out.add(normalize(x))
+        for sep in (":", " - ", " – "):
+            if sep in x:
+                out.update(normalize(part) for part in x.split(sep))
+    return {n for n in out if len(n) >= 3}
+
+
+def _slug_name(md: dict) -> str:
+    """Lo slug senza l'anno finale: "padre-2016" -> "padre"."""
+    words = (md.get("slug") or "").split("-")
+    while words and words[-1].isdigit():
+        words.pop()
+    return normalize(" ".join(words))
+
+
+def _minutes_ok(t: Title, md: dict, tol: int) -> bool:
+    """Durata compatibile (entro tol minuti). Falso se una delle due non è nota."""
+    ms = md.get("duration")
+    if not ms or not t.runtime_min:
+        return False
+    return abs(int(ms) / 60000 - t.runtime_min) <= tol
+
+
 def _match(t: Title, candidates: list[dict]) -> dict | None:
-    names = {normalize(x) for x in (t.title, t.original_title) if x}
+    names = _names(t)
     for md in candidates:
-        same_name = normalize(md.get("title")) in names
         year = md.get("year")
-        same_year = t.year is None or (year is not None and abs(int(year) - t.year) <= 1)
-        if same_name and same_year:
+        gap = None if (t.year is None or year is None) else abs(int(year) - t.year)
+        if normalize(md.get("title")) not in names and _slug_name(md) not in names:
+            continue
+        if t.year is None or (gap is not None and gap <= 1):
+            return md
+        # stesso titolo ma anno diverso di qualche anno (festival / uscita tardiva): serve anche la durata
+        if gap is not None and gap <= 5 and _minutes_ok(t, md, 5):
+            return md
+    # Titolo tradotto ("La storia di Qiu Ju" -> "The Story of Qiu Ju"): Plex trova il film col titolo
+    # italiano ma lo chiama in inglese. Vale solo il primo risultato, con anno identico e durata uguale.
+    translated = bool(t.original_title) and normalize(t.original_title) != normalize(t.title)
+    if translated and candidates:
+        md = candidates[0]
+        if t.year is not None and md.get("year") is not None and int(md["year"]) == t.year and _minutes_ok(t, md, 3):
             return md
     return None
 
@@ -71,7 +114,8 @@ def enrich_plex(titles: list[Title], session) -> list[Title]:
     for t in todo:
         try:
             md = None
-            for text in dict.fromkeys(x for x in (t.title, t.original_title) if x):
+            parts = [p.strip() for p in (t.original_title or "").split(":")[1:]]
+            for text in dict.fromkeys(x for x in (t.title, t.original_title, *parts) if x):
                 md = _match(t, _search(session, text, t.kind))
                 time.sleep(PAUSE)
                 if md:
