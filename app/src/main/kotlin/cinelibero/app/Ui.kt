@@ -4,6 +4,8 @@ import android.app.Activity
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -79,21 +81,25 @@ private val Dim = Color(0xFFB4B4BC)
 private val CardShape = RoundedCornerShape(12.dp)
 private val PillShape = RoundedCornerShape(50)
 
-private data class MenuItem(val icon: String, val label: String, val screen: Screen)
+private data class MenuItem(val icon: String, val label: String, val screen: Screen, val tint: Color? = null)
 
+private val Ochre = Color(0xFFE6D4A8) // il color crema/ocra di regista, anno e minuti
+private val StarRed = Color(0xFFE53935)
+
+// Icone a colori (emoji); la stella è rossa.
 private val MENU = listOf(
     MenuItem("🔍", "Cerca", Screen.Search),
-    MenuItem("＋", "Da vedere", Screen.Titles("Da vedere", Section.ToWatch)),
-    MenuItem("★", "Con stella", Screen.Titles("Con stella", Section.Starred)),
-    MenuItem("▶", "Guarda subito", Screen.Titles("Guarda subito", Section.WatchNow)),
-    MenuItem("≡", "Tutti", Screen.Titles("Tutti", Section.All)),
+    MenuItem("➕", "Da vedere", Screen.Titles("Da vedere", Section.ToWatch)),
+    MenuItem("★", "Con stella", Screen.Titles("Con stella", Section.Starred), tint = StarRed),
+    MenuItem("▶️", "Guarda subito", Screen.Titles("Guarda subito", Section.WatchNow)),
+    MenuItem("🎞️", "Tutti", Screen.Titles("Tutti", Section.All)),
     MenuItem("🎬", "I miei registi", Screen.Names("I miei registi", NameKind.Directors)),
     MenuItem("🎭", "I miei attori", Screen.Names("I miei attori", NameKind.Actors)),
-    MenuItem("▦", "Generi", Screen.Names("Generi", NameKind.Genres)),
-    MenuItem("◆", "Sezioni", Screen.Names("Sezioni", NameKind.Collections)),
-    MenuItem("🗄", "Archivi", Screen.Titles("Archivi (fino al 1970)", Section.Archives)),
-    MenuItem("✓", "Già visti", Screen.Titles("Già visti", Section.Seen)),
-    MenuItem("⚙", "Impostazioni", Screen.Settings),
+    MenuItem("🏷️", "Generi", Screen.Names("Generi", NameKind.Genres)),
+    MenuItem("🗂️", "Sezioni", Screen.Names("Sezioni", NameKind.Collections)),
+    MenuItem("🗄️", "Archivi", Screen.Titles("Archivi (fino al 1970)", Section.Archives)),
+    MenuItem("✅", "Già visti", Screen.Titles("Già visti", Section.Seen)),
+    MenuItem("⚙️", "Impostazioni", Screen.Settings),
 )
 
 @Composable
@@ -142,33 +148,36 @@ private fun SideMenu(state: AppState) {
     // Aperto con le scritte; si riduce (e si riapre) solo con la prima voce, non da solo.
     val expanded = state.menuOpen
     Column(
-        Modifier.width(if (expanded) 230.dp else 72.dp).fillMaxSize()
-            .background(Color(0xFF0A0A0A)).padding(vertical = 10.dp),
+        Modifier.width(if (expanded) 240.dp else 72.dp).fillMaxSize()
+            .background(Color(0xFF0A0A0A)).verticalScroll(rememberScrollState()).padding(vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        MenuRow(if (expanded) "◀" else "▶", if (expanded) "Riduci il menu" else "", expanded, dim = true) { state.toggleMenu() }
+        MenuRow(if (expanded) "◀" else "▶", if (expanded) "Riduci il menu" else "", expanded, tint = Dim) { state.toggleMenu() }
         Spacer(Modifier.height(4.dp))
-        MENU.forEach { item -> MenuRow(item.icon, item.label, expanded) { state.goRoot(item.screen) } }
+        MENU.forEach { item -> MenuRow(item.icon, item.label, expanded, tint = item.tint) { state.goRoot(item.screen) } }
     }
 }
 
 @Composable
-private fun MenuRow(icon: String, label: String, expanded: Boolean, dim: Boolean = false, onClick: () -> Unit) {
+private fun MenuRow(icon: String, label: String, expanded: Boolean, tint: Color? = null, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    val color = if (focused) Accent else if (dim) Dim else Color.White
+    // Selezionata: fondo rosso velluto e scritta bianca, come le etichette dei generi.
+    val textColor = if (focused) Color.White else Ochre
     Row(
-        Modifier.fillMaxWidth().height(50.dp).padding(horizontal = 6.dp)
+        Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 6.dp)
             .clip(PillShape)
-            .background(if (focused) Accent.copy(alpha = 0.22f) else Color.Transparent)
+            .background(if (focused) Velvet.copy(alpha = 0.75f) else Color.Transparent)
             .onFocusChanged { focused = it.isFocused }
             .clickable { onClick() }
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(icon, fontSize = 23.sp, color = color, modifier = Modifier.width(32.dp), textAlign = TextAlign.Center)
+        Text(icon, fontSize = 24.sp, color = tint ?: Color.White, fontWeight = FontWeight.Bold,
+            modifier = Modifier.width(34.dp), textAlign = TextAlign.Center)
         if (expanded && label.isNotBlank()) {
             Spacer(Modifier.width(12.dp))
-            Text(label, fontSize = 16.sp, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -181,7 +190,8 @@ private fun TopMenu(state: AppState) {
     ) {
         items(MENU) { item ->
             OutlinedButton(onClick = { state.goRoot(item.screen) }, contentPadding = PaddingValues(horizontal = 10.dp)) {
-                Text("${item.icon} ${item.label}", fontSize = 13.sp, color = Color.White)
+                Text(item.icon, fontSize = 15.sp, color = item.tint ?: Color.White)
+                Text(" " + item.label, fontSize = 13.sp, color = Ochre, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -277,7 +287,7 @@ private fun TitleCard(state: AppState, t: Title, height: androidx.compose.ui.uni
         extra.fillMaxWidth().height(height)
             .graphicsLayer { val k = if (focused) 1.03f else 1f; scaleX = k; scaleY = k }
             .shadow(if (focused) 14.dp else 3.dp, CardShape, ambientColor = Accent, spotColor = if (focused) Accent else Color.Black)
-            .background(Brush.verticalGradient(listOf(CardBg, CardBgLow)), CardShape)
+            .background(Brush.verticalGradient(if (focused) listOf(Color(0xFF3A1C24), CardBgLow) else listOf(CardBg, CardBgLow)), CardShape)
             .border(if (focused) 2.dp else 1.dp, if (focused) Accent else Color.White.copy(alpha = 0.06f), CardShape)
             .onFocusChanged {
                 focused = it.isFocused
@@ -295,7 +305,7 @@ private fun TitleCard(state: AppState, t: Title, height: androidx.compose.ui.uni
             Text(it, color = Dim, fontSize = 11.sp, fontStyle = FontStyle.Italic, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         // regista · paese anno · minuti
-        Small(Texts.infoLine(t), Color(0xFFE6D4A8))
+        Small(Texts.infoLine(t), Ochre)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(vertical = 2.dp)) {
             if (state.watchlist.isStarred(t.id)) Pill("★", Accent)
             Texts.genresLine(t).split(" · ").take(3).forEach { Pill(it, Velvet) }
