@@ -21,6 +21,7 @@ class Source:
     query: str | None = None
     deeplink_tv: str | None = None  # intent:// per l'app Android TV (da JustWatch)
     deeplink_phone: str | None = None  # intent:// per l'app sul telefono
+    audio: list[str] = field(default_factory=list)  # lingue dell'audio (codici ISO 639-1), se note
 
 
 @dataclass
@@ -41,6 +42,7 @@ class Title:
     priority: int = 0  # 2 = persona prioritaria, 1 = preferita, 0 = nessuna
     collections: list[str] = field(default_factory=list)
     episodes: dict | None = None  # serie: {"from": 1, "to": N, "total": T | None}
+    orig_lang: str | None = None  # lingua originale (TMDB), es. "ja"
     sources: list[Source] = field(default_factory=list)
 
 

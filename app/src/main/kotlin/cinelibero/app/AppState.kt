@@ -59,6 +59,9 @@ class AppState(app: Application) : AndroidViewModel(app) {
     /** Diagnostica: mostra con quale metodo si è aperta la piattaforma. */
     var showHow by mutableStateOf(prefs.getBoolean("show_how", false)); private set
     fun setShowHowValue(v: Boolean) { showHow = v; prefs.edit().putBoolean("show_how", v).apply() }
+    /** Menu laterale (TV): aperto con le scritte, si riduce solo a comando. */
+    var menuOpen by mutableStateOf(prefs.getBoolean("menu_open", true)); private set
+    fun toggleMenu() { menuOpen = !menuOpen; prefs.edit().putBoolean("menu_open", menuOpen).apply() }
     var query by mutableStateOf("")
     var splashShown = false // la schermata d'avvio non si ripete tornando da un'altra app
 

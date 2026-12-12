@@ -35,7 +35,7 @@ LIST_Q = """query L($country: Country!, $language: Language!, $first: Int!, $aft
     edges { node {
       objectType
       content(country: $country, language: $language) { externalIds { tmdbId } }
-      web: offers(country: $country, platform: WEB) { monetizationType standardWebURL package { clearName } }
+      web: offers(country: $country, platform: WEB) { monetizationType standardWebURL audioLanguages subtitleLanguages package { clearName } }
       tv: offers(country: $country, platform: ANDROID_TV) { monetizationType deeplinkURL(platform: ANDROID_TV) package { clearName } }
       phone: offers(country: $country, platform: ANDROID) { monetizationType deeplinkURL(platform: ANDROID) package { clearName } }
     } }
@@ -140,6 +140,9 @@ def enrich_links(titles: list, session, names: dict[str, str]) -> list:
             tv = _first(n.get("tv"), k, "deeplinkURL")
             phone = _first(n.get("phone"), k, "deeplinkURL")
             s.url, s.deeplink_tv, s.deeplink_phone = web or s.url, tv or s.deeplink_tv, phone or s.deeplink_phone
+            # lingue dell'offerta gratuita (JustWatch le dà per alcune piattaforme, es. Rakuten)
+            s.audio = _first(n.get("web"), k, "audioLanguages") or s.audio
+            s.subs = _first(n.get("web"), k, "subtitleLanguages") or s.subs
             hit = hit or bool(web or tv or phone)
         found += hit
     log.info("JustWatch: %d titoli nell'elenco, collegamenti diretti per %d film su %d", len(nodes), found, len(todo))

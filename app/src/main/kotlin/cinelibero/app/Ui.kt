@@ -49,7 +49,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -137,30 +139,36 @@ fun CineUi(state: AppState) {
 
 @Composable
 private fun SideMenu(state: AppState) {
-    var expanded by remember { mutableStateOf(false) }
+    // Aperto con le scritte; si riduce (e si riapre) solo con la prima voce, non da solo.
+    val expanded = state.menuOpen
     Column(
-        Modifier.width(if (expanded) 210.dp else 56.dp).fillMaxSize()
-            .background(Color(0xFF0A0A0A)).padding(vertical = 12.dp)
-            .onFocusChanged { expanded = it.hasFocus },
+        Modifier.width(if (expanded) 230.dp else 72.dp).fillMaxSize()
+            .background(Color(0xFF0A0A0A)).padding(vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        MENU.forEach { item ->
-            var focused by remember { mutableStateOf(false) }
-            Row(
-                Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 6.dp)
-                    .clip(PillShape)
-                    .background(if (focused) Accent.copy(alpha = 0.22f) else Color.Transparent)
-                    .onFocusChanged { focused = it.isFocused }
-                    .clickable { state.goRoot(item.screen) }
-                    .padding(horizontal = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(item.icon, fontSize = 16.sp, color = if (focused) Accent else Color.White)
-                if (expanded) {
-                    Spacer(Modifier.width(12.dp))
-                    Text(item.label, fontSize = 15.sp, color = if (focused) Accent else Color.White, maxLines = 1)
-                }
-            }
+        MenuRow(if (expanded) "◀" else "▶", if (expanded) "Riduci il menu" else "", expanded, dim = true) { state.toggleMenu() }
+        Spacer(Modifier.height(4.dp))
+        MENU.forEach { item -> MenuRow(item.icon, item.label, expanded) { state.goRoot(item.screen) } }
+    }
+}
+
+@Composable
+private fun MenuRow(icon: String, label: String, expanded: Boolean, dim: Boolean = false, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val color = if (focused) Accent else if (dim) Dim else Color.White
+    Row(
+        Modifier.fillMaxWidth().height(50.dp).padding(horizontal = 6.dp)
+            .clip(PillShape)
+            .background(if (focused) Accent.copy(alpha = 0.22f) else Color.Transparent)
+            .onFocusChanged { focused = it.isFocused }
+            .clickable { onClick() }
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(icon, fontSize = 23.sp, color = color, modifier = Modifier.width(32.dp), textAlign = TextAlign.Center)
+        if (expanded && label.isNotBlank()) {
+            Spacer(Modifier.width(12.dp))
+            Text(label, fontSize = 16.sp, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -234,7 +242,7 @@ private fun TitleGrid(state: AppState, screen: Screen, titles: List<Title>, tv: 
     val target = remember(screen) { FocusRequester() } // chiave stabile: l'elenco può essere ricreato a ogni aggiornamento
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val rows = (state.density / 2).coerceAtLeast(2)
-        val cardHeight = if (tv) (maxHeight - 8.dp * rows) / rows else 150.dp
+        val cardHeight = if (tv) (maxHeight - 8.dp * rows) / rows else 190.dp
         LazyVerticalGrid(
             state = gridState,
             columns = GridCells.Fixed(if (tv) 2 else 1),
@@ -283,16 +291,26 @@ private fun TitleCard(state: AppState, t: Title, height: androidx.compose.ui.uni
             color = if (focused) Accent else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        Small(Texts.infoLine(t), Dim)
+        Texts.originalTitle(t)?.let {
+            Text(it, color = Dim, fontSize = 11.sp, fontStyle = FontStyle.Italic, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        // regista · paese anno · minuti
+        Small(Texts.infoLine(t), Color(0xFFE6D4A8))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(vertical = 2.dp)) {
             if (state.watchlist.isStarred(t.id)) Pill("★", Accent)
             Texts.genresLine(t).split(" · ").take(3).forEach { Pill(it, Velvet) }
         }
+        // lingua: oro se si segue in italiano, altrimenti grigio
+        Texts.langLine(t).takeIf { it.isNotBlank() }?.let {
+            Small("🗣 $it", if (Texts.italianFriendly(t)) Accent else Dim)
+        }
         if (focused) {
-            // Scheda aperta: una riga per fonte, dalla più veloce.
+            // Scheda selezionata: una riga per fonte, dalla più veloce.
             t.sources.take(3).forEach { Small("▶ " + Texts.sourceLine(it, catalog), Petrol) }
         } else {
-            Text(t.subject, color = Color(0xFFDDDDE2), fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // la trama riempie lo spazio che resta, le fonti stanno in fondo
+            Text(t.subject, color = Color(0xFFDDDDE2), fontSize = 12.sp, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false))
             Small(Texts.sourcesShort(t, catalog), Petrol)
         }
     }
@@ -349,13 +367,16 @@ private fun DetailScreen(state: AppState, t: Title) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentPadding = PaddingValues(vertical = 16.dp)) {
         item {
             Text(t.title.uppercase(), color = Accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            t.originalTitle?.takeIf { it != t.title }?.let { Text(it, color = Dim, fontSize = 14.sp) }
+            Texts.originalTitle(t)?.let { Text(it, color = Dim, fontSize = 14.sp, fontStyle = FontStyle.Italic) }
             Spacer(Modifier.height(6.dp))
             Text(Texts.infoLine(t), color = Dim, fontSize = 15.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 4.dp)) {
                 Texts.genresLine(t).split(" · ").forEach { Pill(it, Velvet) }
             }
             Texts.castLine(t).takeIf { it.isNotBlank() }?.let { Text("Con $it", color = Dim, fontSize = 15.sp) }
+            Texts.langLine(t).takeIf { it.isNotBlank() }?.let {
+                Text("🗣 $it", color = if (Texts.italianFriendly(t)) Accent else Dim, fontSize = 15.sp)
+            }
             Spacer(Modifier.height(8.dp))
             Text(t.subject, color = Color.White, fontSize = 16.sp)
             Spacer(Modifier.height(16.dp))

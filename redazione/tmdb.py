@@ -144,6 +144,7 @@ class Tmdb:
         return Title(
             id=f"tmdb:{kind}:{tmdb_id}", kind=kind, title=name,
             original_title=d.get("original_title") or d.get("original_name"),
+            orig_lang=d.get("original_language") or None,
             year=year, collections=collections, episodes=episodes,
             directors=directors, cast=cast, countries=countries, runtime_min=runtime,
             genres=self._genres(d, kind, cfg), subject=shorten(overview),

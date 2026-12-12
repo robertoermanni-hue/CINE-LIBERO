@@ -8,6 +8,7 @@ object Texts {
         val parts = mutableListOf("~${s.startS}s", ADS[s.ads] ?: "pubblicità")
         if (s.login) parts += "login gratuito"
         if (s.downloadable) parts += "scaricabile"
+        if (s.audio.isNotEmpty()) parts += "audio " + s.audio.take(3).mapNotNull(::langName).joinToString("/")
         when {
             "it" in s.subs -> parts += "sottotitoli italiani"
             "multi" in s.subs -> parts += "sottotitoli multilingua"
@@ -46,4 +47,45 @@ object Texts {
     }
 
     fun castLine(t: Title): String = t.cast.take(3).joinToString(", ")
+
+    private val LANG = mapOf(
+        "it" to "italiano", "en" to "inglese", "fr" to "francese", "de" to "tedesco", "es" to "spagnolo",
+        "pt" to "portoghese", "ru" to "russo", "ja" to "giapponese", "zh" to "cinese", "cn" to "cantonese",
+        "ko" to "coreano", "hi" to "hindi", "bn" to "bengalese", "sv" to "svedese", "da" to "danese",
+        "no" to "norvegese", "nb" to "norvegese", "fi" to "finlandese", "nl" to "olandese", "pl" to "polacco",
+        "cs" to "ceco", "hu" to "ungherese", "el" to "greco", "tr" to "turco", "ar" to "arabo", "fa" to "persiano",
+        "he" to "ebraico", "ro" to "rumeno", "sr" to "serbo", "hr" to "croato", "uk" to "ucraino", "ka" to "georgiano",
+        "ca" to "catalano", "th" to "thailandese", "id" to "indonesiano",
+    )
+
+    fun langName(code: String?): String? = code?.lowercase()?.let { LANG[it] ?: it.uppercase() }
+
+    /** Titolo originale, solo se diverso da quello italiano. */
+    fun originalTitle(t: Title): String? =
+        t.originalTitle?.takeIf { it.isNotBlank() && it.trim().lowercase() != t.title.trim().lowercase() }
+
+    /**
+     * Lingua in breve: audio italiano se c'è, altrimenti lingua originale e sottotitoli.
+     * Es. "Audio italiano", "Giapponese · sottotitoli italiani", "Inglese · sottotitoli non indicati".
+     */
+    fun langLine(t: Title): String {
+        val audio = t.sources.flatMap { it.audio }.toSet()
+        val subs = t.sources.flatMap { it.subs }.toSet()
+        val orig = langName(t.origLang)
+        if ("it" in audio) {
+            val other = (audio - "it").firstOrNull() ?: t.origLang?.takeIf { it != "it" }
+            return "Audio italiano" + (langName(other)?.let { " · originale $it" } ?: "")
+        }
+        val spoken = (orig ?: audio.firstOrNull()?.let(::langName))?.replaceFirstChar { it.uppercase() } ?: return ""
+        val subLine = when {
+            "it" in subs -> "sottotitoli italiani"
+            "multi" in subs -> "sottotitoli in più lingue"
+            subs.isNotEmpty() -> "sottotitoli " + subs.take(3).mapNotNull(::langName).joinToString(", ")
+            else -> "sottotitoli non indicati"
+        }
+        return "$spoken · $subLine"
+    }
+
+    /** Vero se il film si può seguire in italiano (audio o sottotitoli). */
+    fun italianFriendly(t: Title): Boolean = t.sources.any { "it" in it.audio || "it" in it.subs }
 }

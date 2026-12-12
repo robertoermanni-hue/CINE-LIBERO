@@ -19,6 +19,7 @@ from .http import make_session
 from .justwatch import enrich_links
 from .plex import enrich_plex
 from .linkcheck import drop_dead_direct_links
+from .lingue import fill_languages
 from .merge import merge
 from .models import Catalog, Title
 from .tmdb import Tmdb
@@ -115,6 +116,7 @@ def run(config_dir: Path, out: Path, previous: Path | None, *, tmdb, archive_fn,
         titles = links_fn(titles, {k: v["name"] for k, v in platforms.items()})
     except Exception as e:
         log.warning("Collegamenti diretti non disponibili: %s", e)
+    titles = fill_languages(titles)
 
     prev = _previous_count(previous)
     if not titles or (prev and len(titles) < prev * MIN_RATIO):

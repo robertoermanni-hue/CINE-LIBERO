@@ -45,4 +45,16 @@ class DirectMarkTest {
             Source(platform = "plex", url = "u", startS = 8)))
         assertEquals("RaiPlay ↗ 10s · Plex 8s", Texts.sourcesShort(t, c))
     }
+
+    private fun lt(orig: String?, vararg src: Source) = Title(id = "x", title = "Cane randagio", originalTitle = "野良犬", origLang = orig, sources = src.toList())
+
+    @Test fun langLine() {
+        assertEquals("Audio italiano · originale giapponese", Texts.langLine(lt("ja", Source("raiplay", audio = listOf("it")))))
+        assertEquals("Audio italiano · originale inglese", Texts.langLine(lt("en", Source("rakuten", audio = listOf("en", "it"), subs = listOf("it")))))
+        assertEquals("Giapponese · sottotitoli italiani", Texts.langLine(lt("ja", Source("plex", subs = listOf("it")))))
+        assertEquals("Giapponese · sottotitoli non indicati", Texts.langLine(lt("ja", Source("plex"))))
+        assertEquals("Audio italiano", Texts.langLine(lt("it", Source("plex", audio = listOf("it")))))
+        assertEquals("", Texts.langLine(lt(null, Source("plex"))))
+        assertEquals("野良犬", Texts.originalTitle(lt("ja", Source("plex"))))
+    }
 }

@@ -31,6 +31,7 @@ data class Source(
     val query: String? = null,
     @SerialName("deeplink_tv") val deeplinkTv: String? = null,
     @SerialName("deeplink_phone") val deeplinkPhone: String? = null,
+    val audio: List<String> = emptyList(), // lingue dell'audio, se note (es. ["en", "it"])
 ) {
     val isDirect get() = family == "direct"
 
@@ -56,6 +57,7 @@ data class Title(
     val priority: Int = 0,
     val collections: List<String> = emptyList(),
     val episodes: Episodes? = null,
+    @SerialName("orig_lang") val origLang: String? = null,
     val sources: List<Source> = emptyList(),
 )
 
