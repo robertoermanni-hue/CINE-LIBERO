@@ -9,6 +9,7 @@ import gzip
 import json
 import logging
 import re
+from dataclasses import fields
 from pathlib import Path
 
 from .config import Config
@@ -28,27 +29,47 @@ NON_LATIN_RE = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
 
 # captions.list costa 50 unità della quota giornaliera (10.000): poche chiamate per notte,
 # e quello che si è già saputo si riprende dal catalogo di ieri.
-MAX_CAPTION_CALLS = 80
+MAX_CAPTION_CALLS = 25
 
 log = logging.getLogger(__name__)
 
 
-def known_captions(previous: Path | None) -> dict[str, list[str]]:
-    """Dal catalogo di ieri: id del video YouTube -> lingue dei sottotitoli già scoperte."""
+def _previous_titles(previous: Path | None) -> list[dict]:
     if not previous or not Path(previous).exists():
-        return {}
+        return []
     try:
         with gzip.open(previous, "rt", encoding="utf-8") as f:
-            titles = json.load(f).get("titles", [])
+            return json.load(f).get("titles", [])
     except Exception as e:
-        log.warning("Catalogo di ieri illeggibile per i sottotitoli YouTube: %s", e)
-        return {}
+        log.warning("Catalogo di ieri illeggibile per YouTube: %s", e)
+        return []
+
+
+def known_captions(previous: Path | None, titles: list[dict] | None = None) -> dict[str, list[str]]:
+    """Dal catalogo di ieri: id del video YouTube -> lingue dei sottotitoli già scoperte."""
     out: dict[str, list[str]] = {}
-    for t in titles:
+    for t in titles if titles is not None else _previous_titles(previous):
         for s in t.get("sources", []):
             url = s.get("url", "")
             if s.get("yt_caps") is not None and "youtube.com/watch?v=" in url:
                 out[url.split("watch?v=", 1)[1]] = s["yt_caps"]
+    return out
+
+
+_TITLE_FIELDS = {f.name for f in fields(Title)}
+_SOURCE_FIELDS = {f.name for f in fields(Source)}
+
+
+def yesterday_for(titles: list[dict], collection: str) -> list[Title]:
+    """Le schede YouTube di ieri di una sezione: si usano se oggi il canale non risponde (es. quota finita)."""
+    out: list[Title] = []
+    for d in titles:
+        if collection not in d.get("collections", []):
+            continue
+        yt = [Source(**{k: v for k, v in s.items() if k in _SOURCE_FIELDS})
+              for s in d.get("sources", []) if s.get("platform") == "youtube"]
+        if yt:
+            out.append(Title(**{**{k: v for k, v in d.items() if k in _TITLE_FIELDS}, "sources": yt}))
     return out
 
 
@@ -73,6 +94,7 @@ class Captions:
                             params={"part": "snippet", "videoId": video_id, "key": self.key})
         except Exception as e:
             log.warning("Sottotitoli di %s non letti: %s", video_id, e)
+            self.budget = 0  # di solito è la quota finita: inutile insistere e consumare il resto
             return None
         langs = sorted({(it.get("snippet", {}).get("language") or "")[:2].lower()
                         for it in data.get("items", [])
@@ -174,26 +196,36 @@ def collection_youtube_titles(session, key: str | None, cfg: Config,
     if not key:
         log.warning("YOUTUBE_API_KEY assente: canali YouTube saltati")
         return []
-    caps = Captions(session, key, known_captions(previous))
+    yesterday = _previous_titles(previous)
+    caps = Captions(session, key, known_captions(previous, yesterday))
     out: list[Title] = []
     for c in cfg.collezioni.values():
+        failed = False
         for handle in c.youtube_canali:
             try:
                 out += youtube_titles(session, key, handle, c.name, c.youtube_escludi)
             except Exception as e:
+                failed = True
                 log.warning("YouTube %s non disponibile: %s", handle, e)
         canali = c.youtube_film if isinstance(c.youtube_film, list) else [c.youtube_film] if c.youtube_film else []
         for film_cfg in canali:  # una sezione può raccogliere più canali
             try:
                 out += youtube_films(session, key, film_cfg, c.name, caps)
             except Exception as e:
+                failed = True
                 log.warning("YouTube %s non disponibile: %s", film_cfg.get("canale"), e)
+        if failed:
+            have = {t.id for t in out}
+            old_titles = [t for t in yesterday_for(yesterday, c.name) if t.id not in have]
+            out += old_titles
+            log.warning("YouTube, sezione %s: riprese %d schede dal catalogo di ieri", c.name, len(old_titles))
     return out
 
 
 # --- Film interi da canali ufficiali (AAMOD, Mosfilm, Film&Clips, Archivio Luce...) ---
 
 DURATION_RE = re.compile(r"P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?")
+FULL_MOVIE_RE = re.compile(r"\s*[-–|]?\s*(film (completo|intero)|full movie)(\s*/\s*(film (completo|intero)|full movie))*\s*$", re.I)
 YEAR_RE = re.compile(r"\((1[89]\d\d|20\d\d)\)")  # solo l'anno tra parentesi: "2001: Odissea…" non è un anno
 
 
@@ -212,6 +244,7 @@ def _clean_title(raw: str) -> tuple[str, int | None]:
     # Con l'anno tra parentesi il titolo è ciò che lo precede ("Titolo (1969) - Regista | Canale");
     # senza, si taglia solo su " | " e " — " (il " - " fa parte di molti titoli).
     name = raw[:y.start()] if y else raw
+    name = FULL_MOVIE_RE.sub("", name)
     name = re.split(r"\s+[|–—]\s+", name)[0]
     name = name.strip(" .-|")
     return name or raw, year
@@ -246,6 +279,7 @@ def youtube_films(session, key: str, cfg: dict, collection: str, caps: Captions 
                     or (lang and audio and audio != lang) or any(w in sn.get("title", "").lower() for w in escludi):
                 continue
             name, year = _clean_title(sn.get("title", ""))
+            audio = audio or cfg.get("audio", "")  # lingua del canale per chi non la dichiara
             tracks = caps.langs(v["id"], cd.get("caption") == "true") if caps else None
             subs = ["it"] if ITALIAN_RE.search(sn.get("title", "")) else []
             subs = sorted(set(subs) | set(tracks or []))

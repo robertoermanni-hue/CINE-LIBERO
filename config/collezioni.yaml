@@ -71,6 +71,7 @@ collezioni:
       min_minuti: 60
       max_minuti: 200        # niente video d'atmosfera da ore
       lingua: it
+      audio: it
       max_video: 2000
       escludi: [película, pelicula, filme, "full movie", ambience, ambient, asmr, relax, sleep, "rain sounds", dublado, legendado]
   Archivio Luce:
@@ -78,6 +79,7 @@ collezioni:
   CG Entertainment (cinema italiano):    # canale ufficiale del distributore, verificato il 19/12/2026
     youtube_film:
       canale: "@cgentertainment"
+      audio: it              # i video che non dichiarano la lingua sono in italiano
       min_minuti: 60
       max_minuti: 200
       max_video: 3400

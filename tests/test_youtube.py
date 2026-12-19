@@ -212,3 +212,55 @@ def test_known_captions_read_from_previous_catalog(tmp_path):
             {"url": "https://www.youtube.com/watch?v=new", "yt_caps": None}]}]}, f)
     assert known_captions(p) == {"abc": ["it"]}
     assert known_captions(tmp_path / "manca.json.gz") == {}
+
+
+def test_clean_title_drops_full_movie_suffix():
+    from redazione.youtube import _clean_title
+    assert _clean_title("Due sporche carogne - Film completo/Full movie") == ("Due sporche carogne", None)
+    assert _clean_title("La mortadella - Film completo") == ("La mortadella", None)
+    assert _clean_title("La corsa della lepre attraverso i campi - Film intero/Full movie")[0] == \
+        "La corsa della lepre attraverso i campi"
+    assert _clean_title("Monicelli - La versione di Mario - Film completo/Full movie")[0] == \
+        "Monicelli - La versione di Mario"
+
+
+@responses.activate
+def test_channel_audio_default_for_undeclared_videos():
+    setup_uploads([("a", "La Noia (1963)", 100, "", False), ("b", "Altro (1970)", 100, "en", False)])
+    a, b = youtube_films(http.make_session(), "KEY", {"canale": "@cgentertainment", "min_minuti": 60, "audio": "it"}, "CG")
+    assert a.sources[0].lang == "it" and b.sources[0].lang == "en"
+
+
+def test_failed_channel_reuses_yesterdays_cards(monkeypatch, tmp_path):
+    import gzip, json
+    from redazione import youtube
+    from redazione.config import Collection, Config
+    p = tmp_path / "ieri.json.gz"
+    with gzip.open(p, "wt") as f:
+        json.dump({"titles": [
+            {"id": "yt:v:x", "kind": "movie", "title": "Concerto", "year": None, "directors": [], "countries": [],
+             "runtime_min": 90, "genres": [], "subject": "", "subject_source": "youtube", "collections": ["Concerti"],
+             "sources": [{"platform": "youtube", "family": "platform", "url": "https://www.youtube.com/watch?v=x",
+                          "start_s": 5, "ads": "short", "login": False, "lang": "", "subs": [], "downloadable": False,
+                          "yt_caps": ["it"], "campo_futuro": 1}]},
+            {"id": "yt:v:y", "kind": "movie", "title": "Altro", "year": None, "directors": [], "countries": [],
+             "runtime_min": 90, "genres": [], "subject": "", "subject_source": "youtube", "collections": ["Altra"],
+             "sources": []}]}, f)
+
+    def boom(*a, **k):
+        raise RuntimeError("403 quota")
+    monkeypatch.setattr(youtube, "youtube_films", boom)
+    cfg = Config(registi=[], generi={}, piattaforme={}, collezioni={"Concerti": Collection(
+        name="Concerti", youtube_film={"canale": "@arteconcert"})})
+    [t] = youtube.collection_youtube_titles(None, "KEY", cfg, p)
+    assert t.id == "yt:v:x" and t.sources[0].yt_caps == ["it"] and t.collections == ["Concerti"]
+
+
+def test_caption_error_stops_further_calls():
+    from redazione.youtube import Captions
+
+    class Boom:
+        def get(self, *a, **k):
+            raise RuntimeError("403")
+    caps = Captions(Boom(), "KEY", budget=10)
+    assert caps.langs("a", True) is None and caps.budget == 0
