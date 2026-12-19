@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -92,6 +93,7 @@ private val MENU = listOf(
     MenuItem("➕", "Da vedere", Screen.Titles("Da vedere", Section.ToWatch)),
     MenuItem("★", "Con stella", Screen.Titles("Con stella", Section.Starred), tint = StarRed),
     MenuItem("▶️", "Guarda subito", Screen.Titles("Guarda subito", Section.WatchNow)),
+    MenuItem("🇮🇹", "In italiano", Screen.Titles("In italiano", Section.Italian)),
     MenuItem("🎞️", "Tutti", Screen.Titles("Tutti", Section.All)),
     MenuItem("🎬", "I miei registi", Screen.Names("I miei registi", NameKind.Directors)),
     MenuItem("🎭", "I miei attori", Screen.Names("I miei attori", NameKind.Actors)),
@@ -232,9 +234,14 @@ private fun Pill(text: String, color: Color) {
 @Composable
 private fun TitlesScreen(state: AppState, screen: Screen.Titles, titles: List<Title>, tv: Boolean) {
     Column(Modifier.fillMaxSize()) {
-        Header(screen.label, titles.size)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Header(screen.label, titles.size)
+            Spacer(Modifier.weight(1f))
+            UnderstoodToggle(state)
+        }
         if (titles.isEmpty()) {
-            Text(if (state.library == null) state.status else "Nessun titolo qui, per ora.",
+            Text(if (state.library == null) state.status
+                 else if (state.onlyUnderstood) "Nessun titolo che capisci qui: spegni il filtro «Lo capisco»." else "Nessun titolo qui, per ora.",
                 color = Dim, modifier = Modifier.padding(16.dp))
         } else {
             TitleGrid(state, screen, titles, tv)
@@ -311,9 +318,7 @@ private fun TitleCard(state: AppState, t: Title, height: androidx.compose.ui.uni
             Texts.genresLine(t).split(" · ").take(3).forEach { Pill(it, Velvet) }
         }
         // lingua: oro se si segue in italiano, altrimenti grigio
-        Texts.langLine(t).takeIf { it.isNotBlank() }?.let {
-            Small("🗣 $it", if (Texts.italianFriendly(t)) Accent else Dim)
-        }
+        Texts.langLine(t).takeIf { it.isNotBlank() }?.let { LangLine(t, it, 12) }
         if (focused) {
             // Scheda selezionata: una riga per fonte, dalla più veloce.
             t.sources.take(3).forEach { Small("▶ " + Texts.sourceLine(it, catalog), Petrol) }
@@ -324,6 +329,58 @@ private fun TitleCard(state: AppState, t: Title, height: androidx.compose.ui.uni
             Small(Texts.sourcesShort(t, catalog), Petrol)
         }
     }
+}
+
+/** Colore della testina per lingua: italiano azzurro, inglese verde, francese rosso, spagnolo bianco… */
+private val LANG_COLORS = mapOf(
+    "it" to Color(0xFF4FA3E8), "en" to Color(0xFF43B649), "fr" to Color(0xFFE53935), "es" to Color.White,
+    "de" to Color(0xFFFFB300), "ja" to Color(0xFFFF6FA8), "ru" to Color(0xFF9C6ADE), "zh" to Color(0xFFFF7A1A),
+    "cn" to Color(0xFFFF7A1A), "pt" to Color(0xFF26A69A), "ko" to Color(0xFF7986CB), "sv" to Color(0xFF64B5F6),
+    "hi" to Color(0xFFFF9E40), "bn" to Color(0xFFFF9E40), "pl" to Color(0xFFEF9A9A), "ar" to Color(0xFF66BB6A),
+)
+
+@Composable
+private fun LangLine(t: Title, text: String, size: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        SpeakerHead(LANG_COLORS[Texts.langCode(t)] ?: Dim, (size + 3).dp)
+        Spacer(Modifier.width(5.dp))
+        Text(text, color = Accent, fontSize = size.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Testina che parla: testa, spalle e due onde sonore, disegnate nel colore della lingua. */
+@Composable
+private fun SpeakerHead(color: Color, size: androidx.compose.ui.unit.Dp) {
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        drawCircle(color, radius = w * 0.18f, center = androidx.compose.ui.geometry.Offset(w * 0.36f, h * 0.33f))
+        drawArc(color, startAngle = 180f, sweepAngle = 180f, useCenter = true,
+            topLeft = androidx.compose.ui.geometry.Offset(w * 0.06f, h * 0.58f),
+            size = androidx.compose.ui.geometry.Size(w * 0.60f, h * 0.70f))
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.08f)
+        for ((i, r) in listOf(0.16f, 0.30f).withIndex()) {
+            drawArc(color.copy(alpha = 1f - i * 0.35f), startAngle = -40f, sweepAngle = 80f, useCenter = false,
+                topLeft = androidx.compose.ui.geometry.Offset(w * 0.58f - w * r, h * 0.33f - w * r),
+                size = androidx.compose.ui.geometry.Size(2 * w * r, 2 * w * r), style = stroke)
+        }
+    }
+}
+
+@Composable
+private fun UnderstoodToggle(state: AppState) {
+    var focused by remember { mutableStateOf(false) }
+    val on = state.onlyUnderstood
+    Text(
+        (if (on) "✓ " else "○ ") + "Lo capisco",
+        color = if (focused || on) Color.White else Ochre, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(end = 16.dp, top = 8.dp).clip(PillShape)
+            .background(if (focused) Velvet.copy(alpha = 0.75f) else if (on) Petrol.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.06f))
+            .onFocusChanged { focused = it.isFocused }
+            .clickable { state.toggleUnderstood() }
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+    )
 }
 
 @Composable
@@ -384,9 +441,7 @@ private fun DetailScreen(state: AppState, t: Title) {
                 Texts.genresLine(t).split(" · ").forEach { Pill(it, Velvet) }
             }
             Texts.castLine(t).takeIf { it.isNotBlank() }?.let { Text("Con $it", color = Dim, fontSize = 15.sp) }
-            Texts.langLine(t).takeIf { it.isNotBlank() }?.let {
-                Text("🗣 $it", color = if (Texts.italianFriendly(t)) Accent else Dim, fontSize = 15.sp)
-            }
+            Texts.langLine(t).takeIf { it.isNotBlank() }?.let { LangLine(t, it, 15) }
             Spacer(Modifier.height(8.dp))
             Text(t.subject, color = Color.White, fontSize = 16.sp)
             Spacer(Modifier.height(16.dp))

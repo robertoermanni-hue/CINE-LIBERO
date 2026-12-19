@@ -14,6 +14,13 @@ class LaunchPlanTest {
             LaunchPlan.steps(src("tmdb:movie:2"), c, apps, tv = true))
     }
 
+    @Test fun directCarriesSubtitleFilesToPlayer() {
+        val s = Source(platform = "archive", family = "direct", url = "https://archive.org/download/d/d.mp4",
+            subFiles = mapOf("it" to "https://archive.org/download/d/d_ita.srt"))
+        assertEquals(listOf(LaunchStep.PlayInApp(s.url, mapOf("it" to "https://archive.org/download/d/d_ita.srt"))),
+            LaunchPlan.steps(s, c, apps, tv = true))
+    }
+
     @Test fun youtubeOpensUrlInYoutubeApp() {
         assertEquals(listOf(
             LaunchStep.OpenUrl("https://www.youtube.com/playlist?list=PL1", "com.google.android.youtube.tv"),

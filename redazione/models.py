@@ -22,6 +22,8 @@ class Source:
     deeplink_tv: str | None = None  # intent:// per l'app Android TV (da JustWatch)
     deeplink_phone: str | None = None  # intent:// per l'app sul telefono
     audio: list[str] = field(default_factory=list)  # lingue dell'audio (codici ISO 639-1), se note
+    sub_files: dict[str, str] = field(default_factory=dict)  # lingua -> file .srt/.vtt (lettore interno)
+    yt_caps: list[str] | None = None  # YouTube: tracce caricate dal canale (None = non ancora controllato)
 
 
 @dataclass

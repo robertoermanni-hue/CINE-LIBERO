@@ -151,3 +151,24 @@ def test_archive_all_adds_collections(monkeypatch):
         "Cartoni": Collection(name="Cartoni", archive={"query": "collection:classic_cartoons"}),
         "Altro": Collection(name="Altro")})
     assert archive.archive_all(None, cfg, 10) == ["film", "Cartoni:collection:classic_cartoons"]
+
+
+def test_subtitle_files_language_from_name_and_default():
+    from redazione.archive import subtitle_files
+    files = [{"name": "Detour_ita.srt"}, {"name": "Detour.en.vtt"}, {"name": "Detour.srt"},
+             {"name": "Detour - Français.srt"}, {"name": "Detour.mp4"}]
+    subs = subtitle_files("detour", files, "en")
+    assert subs["it"] == "https://archive.org/download/detour/Detour_ita.srt"
+    assert subs["en"] == "https://archive.org/download/detour/Detour.srt"  # .srt preferito al .vtt
+    assert subs["fr"].endswith("Fran%C3%A7ais.srt")
+    assert set(subs) == {"it", "en", "fr"}
+
+
+@responses.activate
+def test_archive_title_carries_subtitle_files():
+    search({"identifier": "detour", "title": "Detour", "year": "1945", "subject": "film noir"})
+    meta("detour", [{"name": "detour.mp4", "size": "1000"}, {"name": "detour_italian.srt", "size": "50"}],
+         language="eng")
+    [t] = archive_titles(http.make_session(), CFG)
+    assert t.sources[0].subs == ["it"]
+    assert t.sources[0].sub_files == {"it": "https://archive.org/download/detour/detour_italian.srt"}

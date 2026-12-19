@@ -41,7 +41,9 @@ class Launcher(private val context: Context) {
 
     private fun tryStep(step: LaunchStep, title: String, from: Context, ownTask: Boolean): Boolean = when (step) {
         is LaunchStep.PlayInApp -> start(Intent(context, PlayerActivity::class.java)
-            .putExtra(PlayerActivity.EXTRA_URL, step.url).putExtra(PlayerActivity.EXTRA_TITLE, title), from, ownTask)
+            .putExtra(PlayerActivity.EXTRA_URL, step.url).putExtra(PlayerActivity.EXTRA_TITLE, title)
+            .putExtra(PlayerActivity.EXTRA_SUB_LANGS, step.subs.keys.toTypedArray())
+            .putExtra(PlayerActivity.EXTRA_SUB_URLS, step.subs.values.toTypedArray()), from, ownTask)
         is LaunchStep.OpenIntentUri -> {
             // Collegamento diretto (da JustWatch) che apre l'app ufficiale sulla scheda del film.
             val intent = runCatching { Intent.parseUri(step.uri, Intent.URI_INTENT_SCHEME) }.getOrNull()

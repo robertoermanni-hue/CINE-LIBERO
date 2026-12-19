@@ -167,8 +167,48 @@ def test_collection_with_several_film_channels(monkeypatch):
     from redazione import youtube
     from redazione.config import Collection, Config
     seen = []
-    monkeypatch.setattr(youtube, "youtube_films", lambda s, k, cfg, name: seen.append((cfg["canale"], name)) or [])
+    monkeypatch.setattr(youtube, "youtube_films", lambda s, k, cfg, name, caps=None: seen.append((cfg["canale"], name)) or [])
     cfg = Config(registi=[], generi={}, piattaforme={}, collezioni={"Cartoni": Collection(
         name="Cartoni", youtube_film=[{"canale": "@pinkpanther"}, {"canale": "@pingu"}])})
     youtube.collection_youtube_titles(None, "KEY", cfg)
     assert seen == [("@pinkpanther", "Cartoni"), ("@pingu", "Cartoni")]
+
+
+@responses.activate
+def test_channel_caption_tracks_become_subtitles_and_use_cache():
+    from redazione.youtube import Captions
+    responses.get(f"{API}/channels", json={"items": [{"id": "UC9", "contentDetails": {"relatedPlaylists": {"uploads": "UU9"}}}]})
+    responses.get(f"{API}/playlistItems", json={"items": [{"contentDetails": {"videoId": v}} for v in "abc"]})
+    responses.get(f"{API}/videos", json={"items": [{
+        "id": v, "snippet": {"title": f"Film {v} (1960)", "defaultAudioLanguage": "ru"},
+        "status": {"privacyStatus": "public"},
+        "contentDetails": {"duration": "PT1H30M", "caption": cap}} for v, cap in
+        [("a", "true"), ("b", "false"), ("c", "true")]]})
+    responses.get(f"{API}/captions", json={"items": [
+        {"snippet": {"language": "it", "trackKind": "standard"}},
+        {"snippet": {"language": "en-GB", "trackKind": "standard"}},
+        {"snippet": {"language": "ru", "trackKind": "asr"}}]})
+    caps = Captions(http.make_session(), "KEY", known={"c": ["fr"]})
+    a, b, c = youtube_films(http.make_session(), "KEY", {"canale": "@mosfilm_eng", "min_minuti": 60}, "Mosfilm", caps)
+    assert a.sources[0].subs == ["en", "it"] and a.sources[0].yt_caps == ["en", "it"]  # le automatiche no
+    assert b.sources[0].subs == [] and b.sources[0].yt_caps == []
+    assert c.sources[0].subs == ["fr"]  # dal catalogo di ieri, senza chiamare l'API
+    assert sum("/captions" in call.request.url for call in responses.calls) == 1
+
+
+def test_caption_budget_exhausted_means_unknown():
+    from redazione.youtube import Captions
+    caps = Captions(None, "KEY", budget=0)
+    assert caps.langs("x", True) is None and caps.langs("y", False) == []
+
+
+def test_known_captions_read_from_previous_catalog(tmp_path):
+    import gzip, json
+    from redazione.youtube import known_captions
+    p = tmp_path / "ieri.json.gz"
+    with gzip.open(p, "wt") as f:
+        json.dump({"titles": [{"id": "tmdb:1", "sources": [
+            {"url": "https://www.youtube.com/watch?v=abc", "yt_caps": ["it"]},
+            {"url": "https://www.youtube.com/watch?v=new", "yt_caps": None}]}]}, f)
+    assert known_captions(p) == {"abc": ["it"]}
+    assert known_captions(tmp_path / "manca.json.gz") == {}

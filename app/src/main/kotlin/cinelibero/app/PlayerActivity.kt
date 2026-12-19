@@ -4,7 +4,10 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.annotation.OptIn
+import android.net.Uri
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -41,7 +44,25 @@ class PlayerActivity : ComponentActivity() {
             setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
         }
         setContentView(view)
-        p.setMediaItem(MediaItem.fromUri(url), position)
+        val langs = intent.getStringArrayExtra(EXTRA_SUB_LANGS).orEmpty()
+        val urls = intent.getStringArrayExtra(EXTRA_SUB_URLS).orEmpty()
+        val subtitles = langs.zip(urls).map { (lang, subUrl) ->
+            MediaItem.SubtitleConfiguration.Builder(Uri.parse(subUrl))
+                .setMimeType(if (subUrl.lowercase().endsWith(".vtt")) MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP)
+                .setLanguage(lang)
+                .setLabel(LANG_LABEL[lang] ?: lang)
+                .setSelectionFlags(if (lang == "it") C.SELECTION_FLAG_DEFAULT else 0)
+                .build()
+        }
+        if (subtitles.isNotEmpty()) {
+            // Sottotitoli accesi: prima l'italiano, poi l'inglese. Si cambiano col tasto "CC" del lettore.
+            p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+                .setPreferredTextLanguages("it", "en")
+                .build()
+            view.setShowSubtitleButton(true)
+        }
+        val item = MediaItem.Builder().setUri(url).setSubtitleConfigurations(subtitles).build()
+        p.setMediaItem(item, position)
         p.playWhenReady = true
         p.prepare()
         view.requestFocus()
@@ -63,5 +84,9 @@ class PlayerActivity : ComponentActivity() {
     companion object {
         const val EXTRA_URL = "url"
         const val EXTRA_TITLE = "title"
+        const val EXTRA_SUB_LANGS = "sub_langs"
+        const val EXTRA_SUB_URLS = "sub_urls"
+        private val LANG_LABEL = mapOf("it" to "Italiano", "en" to "Inglese", "fr" to "Francese",
+            "es" to "Spagnolo", "de" to "Tedesco", "pt" to "Portoghese")
     }
 }

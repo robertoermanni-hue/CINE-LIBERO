@@ -25,6 +25,8 @@ class Library(val catalog: Catalog) {
     fun byCollection(name: String) = collectionIndex[name].orEmpty()
     fun watchNow() = watchNow
     fun archives() = archives
+    /** Sezione "In italiano": audio o sottotitoli italiani. */
+    val italian: List<Title> by lazy { catalog.titles.filter { Texts.italianFriendly(it) } }
     fun byIds(ids: List<String>): List<Title> {
         val byId = titles.associateBy { it.id }
         return ids.mapNotNull { byId[it] }

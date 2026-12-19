@@ -89,6 +89,20 @@ object Texts {
         return listOf("Originale $o", subLine ?: "audio e sottotitoli non indicati").joinToString(" · ")
     }
 
+    /** Lingua che dà il colore alla testina: l'italiano se c'è, poi l'audio dichiarato, poi l'originale. */
+    fun langCode(t: Title): String? {
+        val audio = t.sources.flatMap { it.audio }
+        return when {
+            "it" in audio -> "it"
+            audio.isNotEmpty() -> audio.first()
+            else -> t.origLang
+        }?.lowercase()
+    }
+
+    /** "Lo capisco": audio italiano, sottotitoli italiani o sottotitoli inglesi. */
+    fun understandable(t: Title): Boolean =
+        t.sources.any { "it" in it.audio || it.subs.any { l -> l == "it" || l == "en" || l == "multi" } }
+
     /** Vero se il film si può seguire in italiano (audio o sottotitoli). */
     fun italianFriendly(t: Title): Boolean = t.sources.any { "it" in it.audio || "it" in it.subs }
 }

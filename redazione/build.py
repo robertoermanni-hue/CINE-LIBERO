@@ -160,7 +160,8 @@ def main(argv: list[str] | None = None) -> int:
     return run(args.config, args.out, args.previous, tmdb=Tmdb(token, session),
                archive_fn=lambda cfg: archive_all(session, cfg, args.archive_max),
                check_fn=lambda titles: drop_dead_direct_links(titles, session),
-               youtube_fn=lambda cfg: collection_youtube_titles(session, os.environ.get("YOUTUBE_API_KEY"), cfg),
+               youtube_fn=lambda cfg: collection_youtube_titles(session, os.environ.get("YOUTUBE_API_KEY"), cfg,
+                                                                     args.previous),
                links_fn=lambda titles, names: enrich_plex(enrich_links(titles, session, names), session))
 
 

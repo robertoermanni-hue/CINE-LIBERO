@@ -32,6 +32,7 @@ data class Source(
     @SerialName("deeplink_tv") val deeplinkTv: String? = null,
     @SerialName("deeplink_phone") val deeplinkPhone: String? = null,
     val audio: List<String> = emptyList(), // lingue dell'audio, se note (es. ["en", "it"])
+    @SerialName("sub_files") val subFiles: Map<String, String> = emptyMap(), // lingua -> .srt/.vtt
 ) {
     val isDirect get() = family == "direct"
 

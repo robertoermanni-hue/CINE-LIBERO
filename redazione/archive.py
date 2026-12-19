@@ -31,6 +31,17 @@ SUBJECT_MAP = {
 LANG = {"eng": "en", "english": "en", "ita": "it", "italian": "it", "fre": "fr", "french": "fr",
         "ger": "de", "german": "de", "rus": "ru", "russian": "ru", "spa": "es", "spanish": "es"}
 
+SUB_EXT = (".srt", ".vtt")
+# parola nel nome del file di sottotitoli -> lingua ("Film_ita.srt", "film.en.vtt", "Film - English.srt")
+SUB_LANG_RE = {
+    "it": re.compile(r"(?:^|[^a-z])(it|ita|italian|italiano)(?:[^a-z]|$)"),
+    "en": re.compile(r"(?:^|[^a-z])(en|eng|english|inglese)(?:[^a-z]|$)"),
+    "fr": re.compile(r"(?:^|[^a-z])(fr|fre|fra|french|fran[cç]ais)(?:[^a-z]|$)"),
+    "es": re.compile(r"(?:^|[^a-z])(es|spa|esp|spanish|espanol)(?:[^a-z]|$)"),
+    "de": re.compile(r"(?:^|[^a-z])(de|ger|deu|german|deutsch)(?:[^a-z]|$)"),
+    "pt": re.compile(r"(?:^|[^a-z])(pt|por|portuguese)(?:[^a-z]|$)"),
+}
+
 log = logging.getLogger(__name__)
 
 
@@ -73,6 +84,21 @@ def _best_mp4(files: list[dict]) -> dict | None:
     mp4 = [f for f in files if f.get("name", "").lower().endswith(".mp4")
            and int(f.get("size") or 0) < MAX_BYTES]
     return max(mp4, key=lambda f: int(f.get("size") or 0), default=None)
+
+
+def subtitle_files(ident: str, files: list[dict], default_lang: str) -> dict[str, str]:
+    """File di sottotitoli dell'elemento: lingua -> indirizzo. Senza lingua nel nome vale quella del film
+    (di solito l'inglese: sono trascrizioni). Si preferisce .srt a .vtt."""
+    out: dict[str, str] = {}
+    for f in sorted(files, key=lambda f: not f.get("name", "").lower().endswith(".srt")):
+        name = f.get("name", "")
+        low = name.lower()
+        if not low.endswith(SUB_EXT):
+            continue
+        stem = low.rsplit(".", 1)[0]
+        lang = next((k for k, rx in SUB_LANG_RE.items() if rx.search(stem)), default_lang or "en")
+        out.setdefault(lang, f"{DOWNLOAD}/{ident}/{quote(name)}")
+    return out
 
 
 def archive_titles(session, cfg: Config, max_items: int = 2000) -> list[Title]:
@@ -130,6 +156,7 @@ def _title(session, doc: dict, cfg: Config | None, collection: str | None = None
     limit = FREE_UNTIL_YEAR if english else FOREIGN_FREE_UNTIL_YEAR
     if not (year.isdigit() and int(year) <= limit):
         return None
+    subs = subtitle_files(ident, m.get("files", []), lang)
     return Title(
         id=f"ia:{ident}", kind="movie", title=_first(doc.get("title")) or ident,
         year=int(year) if year.isdigit() else None,
@@ -137,7 +164,8 @@ def _title(session, doc: dict, cfg: Config | None, collection: str | None = None
         genres=genres, subject=shorten(re.sub(r"<[^>]+>", " ", _first(md.get("description")))),
         subject_source="archive", collections=[collection] if collection else [],
         sources=[Source(platform="archive", family="direct", url=f"{DOWNLOAD}/{ident}/{quote(best['name'])}",
-                        start_s=2, ads="none", login=False, lang=lang, subs=[], downloadable=True)],
+                        start_s=2, ads="none", login=False, lang=lang, subs=sorted(subs), downloadable=True,
+                        sub_files=subs)],
     )
 
 

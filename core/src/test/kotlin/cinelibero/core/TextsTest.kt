@@ -2,6 +2,8 @@ package cinelibero.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class TextsTest {
     private val c = sample()
@@ -47,6 +49,16 @@ class DirectMarkTest {
     }
 
     private fun lt(orig: String?, vararg src: Source) = Title(id = "x", title = "Cane randagio", originalTitle = "野良犬", origLang = orig, sources = src.toList())
+
+    @Test fun understandableAndLangCode() {
+        assertTrue(Texts.understandable(lt("ja", Source("plex", audio = listOf("ja"), subs = listOf("en")))))
+        assertTrue(Texts.understandable(lt("fr", Source("youtube", subs = listOf("multi")))))
+        assertTrue(Texts.understandable(lt("en", Source("raiplay", audio = listOf("it")))))
+        assertFalse(Texts.understandable(lt("ru", Source("youtube", audio = listOf("ru"), subs = listOf("de")))))
+        assertEquals("it", Texts.langCode(lt("en", Source("rai", audio = listOf("en", "it")))))
+        assertEquals("fr", Texts.langCode(lt("ja", Source("arte", audio = listOf("fr")))))
+        assertEquals("ja", Texts.langCode(lt("ja", Source("plex"))))
+    }
 
     @Test fun langLine() {
         assertEquals("Audio italiano · originale giapponese", Texts.langLine(lt("ja", Source("raiplay", audio = listOf("it")))))

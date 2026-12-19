@@ -15,6 +15,7 @@ import cinelibero.core.Navigator
 import cinelibero.core.LaunchPlan
 import cinelibero.core.LaunchStep
 import cinelibero.core.Source
+import cinelibero.core.Texts
 import cinelibero.core.Title
 import cinelibero.core.Watchlist
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +29,7 @@ sealed interface Section {
     data object Starred : Section
     data object WatchNow : Section
     data object Archives : Section
+    data object Italian : Section
     data class Genre(val name: String) : Section
     data class Director(val name: String) : Section
     data class Actor(val name: String) : Section
@@ -59,6 +61,9 @@ class AppState(app: Application) : AndroidViewModel(app) {
     /** Diagnostica: mostra con quale metodo si è aperta la piattaforma. */
     var showHow by mutableStateOf(prefs.getBoolean("show_how", false)); private set
     fun setShowHowValue(v: Boolean) { showHow = v; prefs.edit().putBoolean("show_how", v).apply() }
+    /** Filtro "Lo capisco": solo film con audio italiano o sottotitoli italiani/inglesi. */
+    var onlyUnderstood by mutableStateOf(prefs.getBoolean("only_understood", false)); private set
+    fun toggleUnderstood() { onlyUnderstood = !onlyUnderstood; prefs.edit().putBoolean("only_understood", onlyUnderstood).apply() }
     /** Menu laterale (TV): aperto con le scritte, si riduce solo a comando. */
     var menuOpen by mutableStateOf(prefs.getBoolean("menu_open", true)); private set
     fun toggleMenu() { menuOpen = !menuOpen; prefs.edit().putBoolean("menu_open", menuOpen).apply() }
@@ -108,12 +113,15 @@ class AppState(app: Application) : AndroidViewModel(app) {
             Section.Seen -> lib.byIds(watchlist.seen)
             Section.WatchNow -> lib.watchNow()
             Section.Archives -> lib.archives()
+            Section.Italian -> lib.italian
             is Section.Genre -> lib.byGenre(section.name)
             is Section.Director -> lib.byDirector(section.name)
             is Section.Actor -> lib.byActor(section.name)
             is Section.Collection -> lib.byCollection(section.name)
         }
-        return watchlist.highlight(list) // le stelle dell'utente in cima
+        val shown = if (onlyUnderstood && section !in setOf(Section.Starred, Section.ToWatch, Section.Seen))
+            list.filter { Texts.understandable(it) } else list
+        return watchlist.highlight(shown) // le stelle dell'utente in cima
     }
 
     fun names(kind: NameKind): List<Pair<String, Int>> {

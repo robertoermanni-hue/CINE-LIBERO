@@ -5,7 +5,10 @@ sealed interface LaunchStep {
     /** Nome leggibile del metodo, per la diagnostica "Mostra come si apre". */
     val label: String
 
-    data class PlayInApp(val url: String) : LaunchStep { override val label get() = "lettore di CineLibero" }
+    /** [subs] = sottotitoli da caricare nel lettore: lingua -> file .srt/.vtt. */
+    data class PlayInApp(val url: String, val subs: Map<String, String> = emptyMap()) : LaunchStep {
+        override val label get() = "lettore di CineLibero"
+    }
     /** [fresh] = l'app di destinazione parte "ripulita" (task nuovo e azzerato), come aperta dalla home. */
     data class OpenIntentUri(val uri: String, val fresh: Boolean = false) : LaunchStep {
         override val label get() = if (fresh) "collegamento diretto (app ripulita)" else "collegamento diretto"
@@ -28,7 +31,7 @@ object LaunchPlan {
      * così funziona anche se il pacchetto reale è diverso da quello in configurazione.
      */
     fun steps(s: Source, c: Catalog, installed: Map<String, String>, tv: Boolean, title: String = ""): List<LaunchStep> {
-        if (s.isDirect) return listOf(LaunchStep.PlayInApp(s.url))
+        if (s.isDirect) return listOf(LaunchStep.PlayInApp(s.url, s.subFiles))
         val query = s.query ?: title
         if (s.platform == "youtube") {
             val pkg = listOf(if (tv) YT_TV else YT_PHONE, YT_TV, YT_PHONE).firstOrNull { it in installed }

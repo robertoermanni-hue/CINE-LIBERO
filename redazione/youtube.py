@@ -5,8 +5,11 @@ partono dal primo e sono consecutivi (regola dell'utente: serie complete o primi
 """
 from __future__ import annotations
 
+import gzip
+import json
 import logging
 import re
+from pathlib import Path
 
 from .config import Config
 from .http import get_json
@@ -23,7 +26,59 @@ MULTI_SUB_RE = re.compile(r"w/\s*subti", re.I)  # "(w/subtitles)": più lingue, 
 # Versioni coreane/cinesi/giapponesi dello stesso canale: titolo in caratteri non latini.
 NON_LATIN_RE = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
 
+# captions.list costa 50 unità della quota giornaliera (10.000): poche chiamate per notte,
+# e quello che si è già saputo si riprende dal catalogo di ieri.
+MAX_CAPTION_CALLS = 80
+
 log = logging.getLogger(__name__)
+
+
+def known_captions(previous: Path | None) -> dict[str, list[str]]:
+    """Dal catalogo di ieri: id del video YouTube -> lingue dei sottotitoli già scoperte."""
+    if not previous or not Path(previous).exists():
+        return {}
+    try:
+        with gzip.open(previous, "rt", encoding="utf-8") as f:
+            titles = json.load(f).get("titles", [])
+    except Exception as e:
+        log.warning("Catalogo di ieri illeggibile per i sottotitoli YouTube: %s", e)
+        return {}
+    out: dict[str, list[str]] = {}
+    for t in titles:
+        for s in t.get("sources", []):
+            url = s.get("url", "")
+            if s.get("yt_caps") is not None and "youtube.com/watch?v=" in url:
+                out[url.split("watch?v=", 1)[1]] = s["yt_caps"]
+    return out
+
+
+class Captions:
+    """Lingue delle tracce di sottotitoli caricate dal canale (non quelle automatiche)."""
+
+    def __init__(self, session, key: str, known: dict[str, list[str]] | None = None,
+                 budget: int = MAX_CAPTION_CALLS):
+        self.session, self.key, self.known, self.budget = session, key, dict(known or {}), budget
+
+    def langs(self, video_id: str, has_caption: bool) -> list[str] | None:
+        """None = non lo sappiamo ancora (quota della notte finita)."""
+        if not has_caption:
+            return []
+        if video_id in self.known:
+            return self.known[video_id]
+        if self.budget <= 0:
+            return None
+        self.budget -= 1
+        try:
+            data = get_json(self.session, f"{API}/captions",
+                            params={"part": "snippet", "videoId": video_id, "key": self.key})
+        except Exception as e:
+            log.warning("Sottotitoli di %s non letti: %s", video_id, e)
+            return None
+        langs = sorted({(it.get("snippet", {}).get("language") or "")[:2].lower()
+                        for it in data.get("items", [])
+                        if it.get("snippet", {}).get("trackKind", "").lower() != "asr"} - {""})
+        self.known[video_id] = langs
+        return langs
 
 
 def episode_number(title: str) -> int | None:
@@ -114,10 +169,12 @@ def _playlist_title(session, key: str, pl: dict, collection: str) -> Title | Non
     )
 
 
-def collection_youtube_titles(session, key: str | None, cfg: Config) -> list[Title]:
+def collection_youtube_titles(session, key: str | None, cfg: Config,
+                              previous: Path | None = None) -> list[Title]:
     if not key:
         log.warning("YOUTUBE_API_KEY assente: canali YouTube saltati")
         return []
+    caps = Captions(session, key, known_captions(previous))
     out: list[Title] = []
     for c in cfg.collezioni.values():
         for handle in c.youtube_canali:
@@ -128,7 +185,7 @@ def collection_youtube_titles(session, key: str | None, cfg: Config) -> list[Tit
         canali = c.youtube_film if isinstance(c.youtube_film, list) else [c.youtube_film] if c.youtube_film else []
         for film_cfg in canali:  # una sezione può raccogliere più canali
             try:
-                out += youtube_films(session, key, film_cfg, c.name)
+                out += youtube_films(session, key, film_cfg, c.name, caps)
             except Exception as e:
                 log.warning("YouTube %s non disponibile: %s", film_cfg.get("canale"), e)
     return out
@@ -160,7 +217,7 @@ def _clean_title(raw: str) -> tuple[str, int | None]:
     return name or raw, year
 
 
-def youtube_films(session, key: str, cfg: dict, collection: str) -> list[Title]:
+def youtube_films(session, key: str, cfg: dict, collection: str, caps: Captions | None = None) -> list[Title]:
     """cfg: {"canale": "@handle", "min_minuti": 45, "lingua": "it" (facoltativa), "max_video": 1500}"""
     ch = get_json(session, f"{API}/channels", params={"part": "contentDetails", "forHandle": cfg["canale"], "key": key})
     if not ch.get("items"):
@@ -189,12 +246,16 @@ def youtube_films(session, key: str, cfg: dict, collection: str) -> list[Title]:
                     or (lang and audio and audio != lang) or any(w in sn.get("title", "").lower() for w in escludi):
                 continue
             name, year = _clean_title(sn.get("title", ""))
+            tracks = caps.langs(v["id"], cd.get("caption") == "true") if caps else None
+            subs = ["it"] if ITALIAN_RE.search(sn.get("title", "")) else []
+            subs = sorted(set(subs) | set(tracks or []))
             out.append(Title(
                 id=f"yt:v:{v['id']}", kind="movie", title=name, year=year, directors=[], countries=[],
                 runtime_min=minutes, genres=[], subject=shorten(sn.get("description", "")), subject_source="youtube",
                 collections=[collection],
                 sources=[Source(platform="youtube", family="platform", url=f"https://www.youtube.com/watch?v={v['id']}",
-                                start_s=5, ads="short", login=False, lang=audio, downloadable=False,
-                                subs=["it"] if ITALIAN_RE.search(sn.get("title", "")) else [])]))
-    log.info("YouTube %s: %d film interi su %d video", cfg["canale"], len(out), len(ids))
+                                start_s=5, ads="short", login=False, lang=audio, downloadable=False, subs=subs,
+                                yt_caps=tracks)]))
+    log.info("YouTube %s: %d film interi su %d video, %d con sottotitoli del canale", cfg["canale"], len(out),
+             len(ids), sum(bool(t.sources[0].yt_caps) for t in out))
     return out
