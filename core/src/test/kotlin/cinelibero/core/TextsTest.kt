@@ -51,8 +51,9 @@ class DirectMarkTest {
     @Test fun langLine() {
         assertEquals("Audio italiano · originale giapponese", Texts.langLine(lt("ja", Source("raiplay", audio = listOf("it")))))
         assertEquals("Audio italiano · originale inglese", Texts.langLine(lt("en", Source("rakuten", audio = listOf("en", "it"), subs = listOf("it")))))
-        assertEquals("Giapponese · sottotitoli italiani", Texts.langLine(lt("ja", Source("plex", subs = listOf("it")))))
-        assertEquals("Giapponese · sottotitoli non indicati", Texts.langLine(lt("ja", Source("plex"))))
+        assertEquals("Originale giapponese · sottotitoli italiani", Texts.langLine(lt("ja", Source("plex", subs = listOf("it")))))
+        assertEquals("Originale giapponese · audio e sottotitoli non indicati", Texts.langLine(lt("ja", Source("plex"))))
+        assertEquals("Audio inglese", Texts.langLine(lt("en", Source("archive", audio = listOf("en")))))
         assertEquals("Audio italiano", Texts.langLine(lt("it", Source("plex", audio = listOf("it")))))
         assertEquals("", Texts.langLine(lt(null, Source("plex"))))
         assertEquals("野良犬", Texts.originalTitle(lt("ja", Source("plex"))))

@@ -76,14 +76,17 @@ object Texts {
             val other = (audio - "it").firstOrNull() ?: t.origLang?.takeIf { it != "it" }
             return "Audio italiano" + (langName(other)?.let { " · originale $it" } ?: "")
         }
-        val spoken = (orig ?: audio.firstOrNull()?.let(::langName))?.replaceFirstChar { it.uppercase() } ?: return ""
         val subLine = when {
             "it" in subs -> "sottotitoli italiani"
             "multi" in subs -> "sottotitoli in più lingue"
             subs.isNotEmpty() -> "sottotitoli " + subs.take(3).mapNotNull(::langName).joinToString(", ")
-            else -> "sottotitoli non indicati"
+            else -> null
         }
-        return "$spoken · $subLine"
+        // Audio dichiarato (es. YouTube, Archive, Rakuten): lo si scrive come audio.
+        audio.firstOrNull()?.let(::langName)?.let { return listOfNotNull("Audio $it", subLine).joinToString(" · ") }
+        // Audio non dichiarato (es. Plex, Pluto): si dice solo la lingua originale, senza far credere che sia l'audio.
+        val o = orig ?: return subLine?.replaceFirstChar { it.uppercase() } ?: ""
+        return listOf("Originale $o", subLine ?: "audio e sottotitoli non indicati").joinToString(" · ")
     }
 
     /** Vero se il film si può seguire in italiano (audio o sottotitoli). */
