@@ -121,6 +121,8 @@ def _search(session, query: str, max_items: int, make) -> list[Title]:
     while seen < max_items:
         data = get_json(session, SEARCH, params={
             "q": query, "fl[]": ["identifier", "title", "year", "subject"],
+            # ordine fisso, dai più scaricati: aggiungere generi non deve far uscire i film già presenti
+            "sort[]": ["downloads desc", "identifier asc"],
             "rows": PAGE_ROWS, "page": page, "output": "json"})
         docs = data.get("response", {}).get("docs", [])
         if not docs:
