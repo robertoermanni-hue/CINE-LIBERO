@@ -12,6 +12,9 @@ class Library(val catalog: Catalog) {
         t.id to normalize(listOfNotNull(t.title, t.originalTitle, *t.directors.toTypedArray(),
             *t.cast.toTypedArray()).joinToString(" "))
     }
+    private val nameText = titles.associate { t ->
+        t.id to listOfNotNull(t.title, t.originalTitle).map { normalize(it) }
+    }
     private val watchNow = titles.filter { t -> t.sources.any { it.isDirect } }
     private val archives = titles.filter { (it.year ?: 9999) <= ARCHIVE_YEAR }
     val genres: List<String> = genreIndex.keys.sortedByDescending { genreIndex[it]!!.size }
@@ -38,8 +41,9 @@ class Library(val catalog: Catalog) {
         val q = words.joinToString(" ")
         // Prima chi si chiama esattamente così ("Red"), poi chi comincia così, poi le parole intere
         // nel titolo, infine chi lo contiene altrove (regista, attori, "Fred"...).
+        // I titoli normalizzati sono pronti in [nameText]: con una sola lettera i risultati sono migliaia.
         fun rank(t: Title): Int {
-            val names = listOfNotNull(t.title, t.originalTitle).map { normalize(it) }
+            val names = nameText[t.id]!!
             return when {
                 names.any { it == q } -> 0
                 names.any { it.startsWith("$q ") } -> 1
@@ -48,7 +52,12 @@ class Library(val catalog: Catalog) {
                 else -> 4
             }
         }
-        return titles.filter { t -> words.all { w -> searchText[t.id]!!.contains(w) } }.sortedBy { rank(it) }
+        return titles.asSequence()
+            .filter { t -> words.all { w -> searchText[t.id]!!.contains(w) } }
+            .map { it to rank(it) }
+            .sortedBy { it.second } // ordinamento stabile: a parità resta l'ordine del catalogo
+            .map { it.first }
+            .toList()
     }
 
     /** Le liste dell'utente, saltando chi oggi non ha titoli gratuiti nel catalogo. */

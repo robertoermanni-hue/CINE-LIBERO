@@ -41,6 +41,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -531,7 +534,13 @@ private fun DetailScreen(state: AppState, t: Title) {
 
 @Composable
 private fun SearchScreen(state: AppState, tv: Boolean) {
-    val results = remember(state.query, state.library) { state.library?.search(state.query).orEmpty() }
+    // La ricerca gira fuori dal filo dell'interfaccia: con una lettera sola i risultati sono migliaia
+    // e la TV non deve bloccarsi (Android chiude le app che non rispondono).
+    val results by produceState(emptyList<Title>(), state.query, state.library) {
+        value = withContext(Dispatchers.Default) {
+            runCatching { state.library?.search(state.query).orEmpty() }.getOrDefault(emptyList())
+        }
+    }
     val field = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     Column(Modifier.fillMaxSize()) {

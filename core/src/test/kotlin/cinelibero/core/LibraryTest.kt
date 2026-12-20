@@ -27,6 +27,18 @@ class LibraryTest {
         assertEquals(listOf("tmdb:tv:3", "yt:PL1"), lib.byCollection("Anime classici").map { it.id })
     }
 
+    @Test fun oneLetterSearchOnBigCatalogIsFast() {
+        val l = Library(Catalog(titles = (1..8000).map {
+            Title(id = "t$it", title = "Film numero $it all'àlba", originalTitle = "Movie $it", cast = listOf("Attore $it"))
+        }))
+        l.search("a") // riscaldamento
+        val started = System.nanoTime()
+        val n = l.search("a").size
+        val ms = (System.nanoTime() - started) / 1_000_000
+        assertEquals(8000, n)
+        kotlin.test.assertTrue(ms < 500, "ricerca di una lettera troppo lenta: $ms ms")
+    }
+
     @Test fun searchPutsExactTitleFirst() {
         val l = Library(Catalog(titles = listOf(
             Title(id = "a", title = "Cose nostre", originalTitle = "The Family", cast = listOf("Robert De Niro", "Freddy")),
