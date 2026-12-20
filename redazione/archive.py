@@ -15,7 +15,7 @@ METADATA = "https://archive.org/metadata"
 DOWNLOAD = "https://archive.org/download"
 QUERY = ("collection:(feature_films OR film_noir) AND mediatype:movies AND year:[1890 TO 1963] AND "
          "subject:(crime OR drama OR noir OR documentary OR spy OR mystery OR detective OR horror OR thriller "
-         "OR western OR \"science fiction\"))")
+         "OR western OR \"science fiction\")")
 PAGE_ROWS = 500
 MAX_BYTES = 4 * 1024 ** 3
 # Film USA fino al 1963: senza rinnovo del copyright sono di pubblico dominio.

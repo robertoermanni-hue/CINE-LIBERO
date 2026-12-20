@@ -172,3 +172,12 @@ def test_archive_title_carries_subtitle_files():
     [t] = archive_titles(http.make_session(), CFG)
     assert t.sources[0].subs == ["it"]
     assert t.sources[0].sub_files == {"it": "https://archive.org/download/detour/detour_italian.srt"}
+
+
+def test_query_parentheses_are_balanced():
+    from redazione.archive import QUERY
+    depth = 0
+    for ch in QUERY:
+        depth += {"(": 1, ")": -1}.get(ch, 0)
+        assert depth >= 0
+    assert depth == 0 and '"science fiction"' in QUERY
