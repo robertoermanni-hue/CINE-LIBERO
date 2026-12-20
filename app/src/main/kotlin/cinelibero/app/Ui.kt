@@ -94,7 +94,7 @@ private val MENU = listOf(
     MenuItem("★", "Con stella", Screen.Titles("Con stella", Section.Starred), tint = StarRed),
     MenuItem("▶️", "Guarda subito", Screen.Titles("Guarda subito", Section.WatchNow)),
     MenuItem("🇮🇹", "In italiano", Screen.Titles("In italiano", Section.Italian)),
-    MenuItem("🎞️", "Tutti", Screen.Titles("Tutti", Section.All)),
+    MenuItem(FILM_ICON, "Tutti", Screen.Titles("Tutti", Section.All)),
     MenuItem("🎬", "I miei registi", Screen.Names("I miei registi", NameKind.Directors)),
     MenuItem("🎭", "I miei attori", Screen.Names("I miei attori", NameKind.Actors)),
     MenuItem("🏷️", "Generi", Screen.Names("Generi", NameKind.Genres)),
@@ -106,12 +106,12 @@ private val MENU = listOf(
 
 @Composable
 fun CineUi(state: AppState) {
-    // Schermata d'avvio "CineLibero · by Roberto Ermanni": un secondo, una volta per apertura.
+    // Schermata d'avvio "CineLibero · by Roberto Ermanni": cinque secondi, una volta per apertura.
     var splash by remember { mutableStateOf(!state.splashShown) }
     if (splash) {
         Image(painterResource(R.drawable.splash), contentDescription = "CineLibero by Roberto Ermanni",
             contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().background(Color(0xFF0E0E14)))
-        LaunchedEffect(Unit) { delay(1200); state.splashShown = true; splash = false }
+        LaunchedEffect(Unit) { delay(5000); state.splashShown = true; splash = false }
         return
     }
     MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Bg, surface = CardBg)) {
@@ -174,7 +174,8 @@ private fun MenuRow(icon: String, label: String, expanded: Boolean, tint: Color?
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(icon, fontSize = 24.sp, color = tint ?: Color.White, fontWeight = FontWeight.Bold,
+        if (icon == FILM_ICON) Box(Modifier.width(34.dp), contentAlignment = Alignment.Center) { FilmStrip(28.dp) }
+        else Text(icon, fontSize = 24.sp, color = tint ?: Color.White, fontWeight = FontWeight.Bold,
             modifier = Modifier.width(34.dp), textAlign = TextAlign.Center)
         if (expanded && label.isNotBlank()) {
             Spacer(Modifier.width(12.dp))
@@ -328,6 +329,34 @@ private fun TitleCard(state: AppState, t: Title, height: androidx.compose.ui.uni
                 modifier = Modifier.weight(1f, fill = false))
             Small(Texts.sourcesShort(t, catalog), Petrol)
         }
+    }
+}
+
+private const val FILM_ICON = "@pellicola"
+
+/** Pezzo di pellicola: striscia color ambra con le forature bianche sopra e sotto e due fotogrammi azzurri. */
+@Composable
+private fun FilmStrip(size: androidx.compose.ui.unit.Dp) {
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val top = h * 0.18f
+        val bandH = h * 0.64f
+        val corner = androidx.compose.ui.geometry.CornerRadius(w * 0.06f)
+        drawRoundRect(Color(0xFFE8A33D), topLeft = androidx.compose.ui.geometry.Offset(0f, top),
+            size = androidx.compose.ui.geometry.Size(w, bandH), cornerRadius = corner)
+        val hole = w * 0.11f
+        for (i in 0 until 4) {
+            val x = w * (0.08f + i * 0.235f)
+            for (y in listOf(top + bandH * 0.07f, top + bandH * 0.93f - hole))
+                drawRoundRect(Color(0xFF1A1A1A), topLeft = androidx.compose.ui.geometry.Offset(x, y),
+                    size = androidx.compose.ui.geometry.Size(hole, hole), cornerRadius = androidx.compose.ui.geometry.CornerRadius(hole * 0.25f))
+        }
+        val frameTop = top + bandH * 0.30f
+        val frameH = bandH * 0.40f
+        for (x in listOf(w * 0.07f, w * 0.53f))
+            drawRect(Color(0xFF8FD3FF), topLeft = androidx.compose.ui.geometry.Offset(x, frameTop),
+                size = androidx.compose.ui.geometry.Size(w * 0.40f, frameH))
     }
 }
 
