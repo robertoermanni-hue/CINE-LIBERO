@@ -455,6 +455,13 @@ private fun DetailScreen(state: AppState, t: Title) {
                 colors = ButtonDefaults.buttonColors(containerColor = Petrol.copy(alpha = 0.22f)),
             ) { Text("▶  " + Texts.sourceLine(s, catalog), color = Color.White, fontSize = 15.sp) }
         }
+        if (t.sources.any { it.platform == "rakuten" }) item {
+            // Rakuten rimasto acceso in memoria può mostrare l'immagine tagliata: ripartendo da spento è intera.
+            OutlinedButton(onClick = { state.launcher.openAppSettings(catalog.platforms["rakuten"]?.androidPackage, context) },
+                modifier = Modifier.padding(top = 6.dp)) {
+                Text("↻ Immagine tagliata su Rakuten? Chiudi Rakuten (Forza interruzione), poi torna qui", fontSize = 12.sp, color = Ochre)
+            }
+        }
         item {
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

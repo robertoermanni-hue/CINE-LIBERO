@@ -117,6 +117,14 @@ class Launcher(private val context: Context) {
         true
     } catch (e: ActivityNotFoundException) { false } catch (e: SecurityException) { false }
 
+    /** Apre la pagina "Info app" di una piattaforma (Impostazioni → App), dove c'è Forza interruzione. */
+    fun openAppSettings(configured: String?, from: Context) {
+        val pkg = LaunchPlan.findInstalled(configured ?: "", "Rakuten TV", installedApps()) ?: configured
+        if (pkg.isNullOrBlank()) return toast("Rakuten non è installata")
+        val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg"))
+        if (!start(intent, from)) start(Intent(android.provider.Settings.ACTION_APPLICATION_SETTINGS), from)
+    }
+
     private fun copy(text: String) {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("titolo", text))

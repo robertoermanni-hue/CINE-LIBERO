@@ -35,7 +35,20 @@ class Library(val catalog: Catalog) {
     fun search(query: String): List<Title> {
         val words = normalize(query).split(" ").filter { it.isNotBlank() }
         if (words.isEmpty()) return emptyList()
-        return titles.filter { t -> words.all { w -> searchText[t.id]!!.contains(w) } }
+        val q = words.joinToString(" ")
+        // Prima chi si chiama esattamente così ("Red"), poi chi comincia così, poi le parole intere
+        // nel titolo, infine chi lo contiene altrove (regista, attori, "Fred"...).
+        fun rank(t: Title): Int {
+            val names = listOfNotNull(t.title, t.originalTitle).map { normalize(it) }
+            return when {
+                names.any { it == q } -> 0
+                names.any { it.startsWith("$q ") } -> 1
+                names.any { n -> words.all { w -> " $n ".contains(" $w ") } } -> 2
+                names.any { n -> n.contains(q) } -> 3
+                else -> 4
+            }
+        }
+        return titles.filter { t -> words.all { w -> searchText[t.id]!!.contains(w) } }.sortedBy { rank(it) }
     }
 
     /** Le liste dell'utente, saltando chi oggi non ha titoli gratuiti nel catalogo. */
