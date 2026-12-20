@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.widget.Toast
+import cinelibero.core.LaunchPlan
 import cinelibero.core.LaunchStep
 
 /** Esegue i passi di LaunchPlan finché uno riesce. */
