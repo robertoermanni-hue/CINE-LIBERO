@@ -46,4 +46,16 @@ class StarTest {
         assertEquals(listOf("tmdb:tv:3", "tmdb:movie:1", "tmdb:movie:2", "yt:PL1"),
             w.highlight(titles).map { it.id })
     }
+
+    @Test fun continueWatchingMostRecentFirstAndRemovable() {
+        val w = Watchlist().startWatching("a").startWatching("b").startWatching("a")
+        assertEquals(listOf("a", "b"), w.watching)
+        assertEquals(listOf("b"), w.stopWatching("a").watching)
+        assertEquals(listOf("a"), w.markSeen("b").watching) // visto: esce da solo
+        assertEquals(emptyList(), w.clearWatching().watching)
+        val many = (1..40).fold(Watchlist()) { acc, n -> acc.startWatching("t$n") }
+        assertEquals(Watchlist.MAX_WATCHING, many.watching.size)
+        assertEquals("t40", many.watching.first())
+        assertEquals(w, Watchlist.fromJson(w.toJson()))
+    }
 }

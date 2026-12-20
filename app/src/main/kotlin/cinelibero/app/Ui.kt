@@ -90,6 +90,7 @@ private val StarRed = Color(0xFFE53935)
 // Icone a colori (emoji); la stella è rossa.
 private val MENU = listOf(
     MenuItem("🔍", "Cerca", Screen.Search),
+    MenuItem("⏯️", "Continua a guardare", Screen.Titles("Continua a guardare", Section.Watching)),
     MenuItem("➕", "Da vedere", Screen.Titles("Da vedere", Section.ToWatch)),
     MenuItem("★", "Con stella", Screen.Titles("Con stella", Section.Starred), tint = StarRed),
     MenuItem("▶️", "Guarda subito", Screen.Titles("Guarda subito", Section.WatchNow)),
@@ -238,8 +239,13 @@ private fun TitlesScreen(state: AppState, screen: Screen.Titles, titles: List<Ti
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Header(screen.label, titles.size)
             Spacer(Modifier.weight(1f))
-            UnderstoodToggle(state)
+            if (screen.section == Section.Watching) {
+                if (titles.isNotEmpty()) SmallAction("✕ Svuota l'elenco") { state.clearWatching() }
+            } else UnderstoodToggle(state)
         }
+        if (screen.section == Section.Watching && titles.isNotEmpty())
+            Text("Per togliere un solo film: aprilo e premi «✕ Togli da Continua a guardare». Quando lo segni come Visto esce da solo.",
+                color = Dim, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, bottom = 6.dp))
         if (titles.isEmpty()) {
             Text(if (state.library == null) state.status
                  else if (state.onlyUnderstood) "Nessun titolo che capisci qui: spegni il filtro «Lo capisco»." else "Nessun titolo qui, per ora.",
@@ -397,6 +403,18 @@ private fun SpeakerHead(color: Color, size: androidx.compose.ui.unit.Dp) {
     }
 }
 
+/** Pulsantino a pillola in alto a destra (es. "Svuota l'elenco"). */
+@Composable
+private fun SmallAction(text: String, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Text(text, color = if (focused) Color.White else Ochre, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(end = 16.dp, top = 8.dp).clip(PillShape)
+            .background(if (focused) Velvet.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.06f))
+            .onFocusChanged { focused = it.isFocused }
+            .clickable { onClick() }
+            .padding(horizontal = 12.dp, vertical = 5.dp))
+}
+
 @Composable
 private fun UnderstoodToggle(state: AppState) {
     var focused by remember { mutableStateOf(false) }
@@ -502,6 +520,8 @@ private fun DetailScreen(state: AppState, t: Title) {
                 if (!w.isSeen(t.id)) OutlinedButton(onClick = { state.markSeen(t.id) }) { Text("✓ Visto") }
                 else OutlinedButton(onClick = { state.unsee(t.id) }) { Text("Non visto") }
             }
+            if (state.watchlist.isWatching(t.id)) OutlinedButton(onClick = { state.stopWatching(t.id) },
+                modifier = Modifier.padding(top = 8.dp)) { Text("✕ Togli da Continua a guardare") }
             Spacer(Modifier.height(12.dp))
             Text(catalog.attribution, color = Color(0xFF707070), fontSize = 11.sp)
         }

@@ -30,6 +30,7 @@ sealed interface Section {
     data object WatchNow : Section
     data object Archives : Section
     data object Italian : Section
+    data object Watching : Section
     data class Genre(val name: String) : Section
     data class Director(val name: String) : Section
     data class Actor(val name: String) : Section
@@ -111,6 +112,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
             Section.Starred -> lib.byIds(watchlist.starred)
             Section.ToWatch -> lib.byIds(watchlist.toWatch)
             Section.Seen -> lib.byIds(watchlist.seen)
+            Section.Watching -> lib.byIds(watchlist.watching)
             Section.WatchNow -> lib.watchNow()
             Section.Archives -> lib.archives()
             Section.Italian -> lib.italian
@@ -120,6 +122,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
             is Section.Collection -> lib.byCollection(section.name)
         }
         // Vale anche su Da vedere e Con stella: lì si sceglie all'ultimo momento cosa guardare.
+        if (section == Section.Watching) return list // nell'ordine in cui li hai aperti, senza filtri
         val shown = if (onlyUnderstood && section != Section.Seen)
             list.filter { Texts.understandable(it) } else list
         return watchlist.highlight(shown) // le stelle dell'utente in cima
@@ -161,6 +164,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
         val lib = library ?: return
         val ownTask = lib.catalog.platforms[s.platform]?.newTask == true
         val used = launcher.run(LaunchPlan.steps(s, lib.catalog, launcher.installedApps(), launcher.isTv, t.title), t.title, from, ownTask)
+        if (used != null) saveWatchlist(watchlist.startWatching(t.id))
         if (showHow && used != null) {
             val pkg = when (used) { is LaunchStep.OpenUrl -> used.pkg; is LaunchStep.SearchInApp -> used.pkg; is LaunchStep.OpenApp -> used.pkg; else -> null }
             android.widget.Toast.makeText(getApplication(), "${lib.catalog.platformName(s.platform)}: ${used.label}" +
@@ -200,6 +204,8 @@ class AppState(app: Application) : AndroidViewModel(app) {
     fun markSeen(id: String) = saveWatchlist(watchlist.markSeen(id))
     fun removeToWatch(id: String) = saveWatchlist(watchlist.remove(id))
     fun unsee(id: String) = saveWatchlist(watchlist.unsee(id))
+    fun stopWatching(id: String) = saveWatchlist(watchlist.stopWatching(id))
+    fun clearWatching() = saveWatchlist(watchlist.clearWatching())
     fun star(id: String) = saveWatchlist(watchlist.star(id))
     fun unstar(id: String) = saveWatchlist(watchlist.unstar(id))
 

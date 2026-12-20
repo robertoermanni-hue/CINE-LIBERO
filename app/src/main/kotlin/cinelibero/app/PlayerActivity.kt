@@ -24,7 +24,8 @@ class PlayerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        position = savedInstanceState?.getLong("pos") ?: 0L
+        position = savedInstanceState?.getLong("pos")
+            ?: intent.getStringExtra(EXTRA_URL)?.let { resumePosition(it) } ?: 0L
     }
 
     override fun onStart() {
@@ -77,11 +78,25 @@ class PlayerActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         position = player?.currentPosition ?: position
+        intent.getStringExtra(EXTRA_URL)?.let { savePosition(it, position, player?.duration ?: C.TIME_UNSET) }
         player?.release()
         player = null
     }
 
+    /** Punto in cui eri rimasto, con 5 secondi di margine per riprendere il filo. */
+    private fun resumePosition(url: String): Long =
+        (getSharedPreferences(POSITIONS, MODE_PRIVATE).getLong(url, 0L) - 5_000L).coerceAtLeast(0L)
+
+    /** Si ricorda solo dopo il primo minuto; a film quasi finito si dimentica (la prossima volta riparte da capo). */
+    private fun savePosition(url: String, pos: Long, duration: Long) {
+        val nearEnd = duration > 0 && pos > duration * 95 / 100
+        getSharedPreferences(POSITIONS, MODE_PRIVATE).edit().apply {
+            if (pos < 60_000L || nearEnd) remove(url) else putLong(url, pos)
+        }.apply()
+    }
+
     companion object {
+        private const val POSITIONS = "player_positions"
         const val EXTRA_URL = "url"
         const val EXTRA_TITLE = "title"
         const val EXTRA_SUB_LANGS = "sub_langs"
