@@ -119,7 +119,8 @@ class AppState(app: Application) : AndroidViewModel(app) {
             is Section.Actor -> lib.byActor(section.name)
             is Section.Collection -> lib.byCollection(section.name)
         }
-        val shown = if (onlyUnderstood && section !in setOf(Section.Starred, Section.ToWatch, Section.Seen))
+        // Vale anche su Da vedere e Con stella: lì si sceglie all'ultimo momento cosa guardare.
+        val shown = if (onlyUnderstood && section != Section.Seen)
             list.filter { Texts.understandable(it) } else list
         return watchlist.highlight(shown) // le stelle dell'utente in cima
     }
