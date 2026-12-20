@@ -1,17 +1,11 @@
 # Categorie dell'app -> generi TMDB (id numerici) e parole chiave TMDB (nomi, risolti al volo).
+# L'ordine qui è l'ordine della pagina «Generi» (scelto da Roberto il 20/12/2026).
+# Ogni categoria fa anche entrare nel catalogo i film gratuiti di quel tipo.
 generi:
-  Drammatico:
-    tmdb_movie_genres: [18]
-    tmdb_tv_genres: [18]
-    keywords: []
   Poliziesco:
     tmdb_movie_genres: [80]
     tmdb_tv_genres: [80]
     keywords: []
-  Inchiesta:
-    tmdb_movie_genres: []
-    tmdb_tv_genres: []
-    keywords: ["investigative journalism", "political corruption", "journalism"]
   Spy story:
     tmdb_movie_genres: []
     tmdb_tv_genres: []
@@ -19,6 +13,58 @@ generi:
   Mistero:
     tmdb_movie_genres: [9648]
     tmdb_tv_genres: [9648]
+    keywords: []
+  Horror:
+    tmdb_movie_genres: [27]
+    tmdb_tv_genres: []
+    keywords: ["horror"]
+  Drammatico:
+    tmdb_movie_genres: [18]
+    tmdb_tv_genres: [18]
+    keywords: []
+  Thriller:
+    tmdb_movie_genres: [53]
+    tmdb_tv_genres: []
+    keywords: ["psychological thriller", "political thriller"]
+  Noir:
+    tmdb_movie_genres: []
+    tmdb_tv_genres: []
+    keywords: ["film noir", "neo-noir"]
+  Inchiesta:
+    tmdb_movie_genres: []
+    tmdb_tv_genres: []
+    keywords: ["investigative journalism", "political corruption", "journalism"]
+  Giudiziario:
+    tmdb_movie_genres: []
+    tmdb_tv_genres: []
+    keywords: ["courtroom", "trial", "lawyer", "legal drama"]
+  Mafia:
+    tmdb_movie_genres: []
+    tmdb_tv_genres: []
+    keywords: ["mafia", "organized crime", "camorra"]
+  Politico:
+    tmdb_movie_genres: []
+    tmdb_tv_genres: []
+    keywords: ["politics", "political drama"]
+  Storico:
+    tmdb_movie_genres: [36]
+    tmdb_tv_genres: []
+    keywords: ["historical drama"]
+  Guerra:
+    tmdb_movie_genres: [10752]
+    tmdb_tv_genres: [10768]
+    keywords: []
+  Biografico:
+    tmdb_movie_genres: []
+    tmdb_tv_genres: []
+    keywords: ["biography"]
+  Fantascienza:
+    tmdb_movie_genres: [878]
+    tmdb_tv_genres: [10765]
+    keywords: []
+  Western:
+    tmdb_movie_genres: [37]
+    tmdb_tv_genres: [37]
     keywords: []
   Documentario:
     tmdb_movie_genres: [99]

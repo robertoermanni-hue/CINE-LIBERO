@@ -113,8 +113,13 @@ fun CineUi(state: AppState) {
     // Schermata d'avvio "CineLibero · by Roberto Ermanni": cinque secondi, una volta per apertura.
     var splash by remember { mutableStateOf(!state.splashShown) }
     if (splash) {
-        Image(painterResource(R.drawable.splash), contentDescription = "CineLibero by Roberto Ermanni",
-            contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().background(Color(0xFF0E0E14)))
+        // Telefono in verticale: la versione alta della stessa immagine; TV e orizzontale: quella larga.
+        BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF0B0B0F))) {
+            val tall = maxHeight > maxWidth
+            Image(painterResource(if (tall) R.drawable.splash_tall else R.drawable.splash),
+                contentDescription = "CineLibero by Roberto Ermanni",
+                contentScale = if (tall) ContentScale.Crop else ContentScale.Fit, modifier = Modifier.fillMaxSize())
+        }
         LaunchedEffect(Unit) { delay(5000); state.splashShown = true; splash = false }
         return
     }

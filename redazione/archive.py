@@ -14,7 +14,8 @@ SEARCH = "https://archive.org/advancedsearch.php"
 METADATA = "https://archive.org/metadata"
 DOWNLOAD = "https://archive.org/download"
 QUERY = ("collection:(feature_films OR film_noir) AND mediatype:movies AND year:[1890 TO 1963] AND "
-         "subject:(crime OR drama OR noir OR documentary OR spy OR mystery OR detective)")
+         "subject:(crime OR drama OR noir OR documentary OR spy OR mystery OR detective OR horror OR thriller "
+         "OR western OR \"science fiction\"))")
 PAGE_ROWS = 500
 MAX_BYTES = 4 * 1024 ** 3
 # Film USA fino al 1963: senza rinnovo del copyright sono di pubblico dominio.
@@ -27,6 +28,8 @@ SUBJECT_MAP = {
     "noir": "Poliziesco", "crime": "Poliziesco", "detective": "Poliziesco", "gangster": "Poliziesco",
     "police": "Poliziesco", "drama": "Drammatico", "documentary": "Documentario",
     "spy": "Spy story", "espionage": "Spy story", "mystery": "Mistero",
+    "film noir": "Noir", "horror": "Horror", "thriller": "Thriller", "western": "Western",
+    "science fiction": "Fantascienza", "sci-fi": "Fantascienza", "war film": "Guerra", "world war": "Guerra",
 }
 LANG = {"eng": "en", "english": "en", "ita": "it", "italian": "it", "fre": "fr", "french": "fr",
         "ger": "de", "german": "de", "rus": "ru", "russian": "ru", "spa": "es", "spanish": "es"}

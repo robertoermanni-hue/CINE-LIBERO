@@ -39,6 +39,15 @@ class LibraryTest {
         kotlin.test.assertTrue(ms < 500, "ricerca di una lettera troppo lenta: $ms ms")
     }
 
+    @Test fun genresFollowUserOrderThenSize() {
+        val l = Library(Catalog(genres = listOf("Poliziesco", "Horror", "Western"), titles = listOf(
+            Title(id = "a", title = "A", genres = listOf("Drammatico")),
+            Title(id = "b", title = "B", genres = listOf("Drammatico", "Horror")),
+            Title(id = "c", title = "C", genres = listOf("Poliziesco")),
+        )))
+        assertEquals(listOf("Poliziesco", "Horror", "Drammatico"), l.genres) // Western vuoto: non compare
+    }
+
     @Test fun searchPutsExactTitleFirst() {
         val l = Library(Catalog(titles = listOf(
             Title(id = "a", title = "Cose nostre", originalTitle = "The Family", cast = listOf("Robert De Niro", "Freddy")),

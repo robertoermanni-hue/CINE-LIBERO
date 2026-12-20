@@ -17,7 +17,9 @@ class Library(val catalog: Catalog) {
     }
     private val watchNow = titles.filter { t -> t.sources.any { it.isDirect } }
     private val archives = titles.filter { (it.year ?: 9999) <= ARCHIVE_YEAR }
-    val genres: List<String> = genreIndex.keys.sortedByDescending { genreIndex[it]!!.size }
+    /** Nell'ordine scelto dall'utente (config/generi.yaml); quelli non elencati dopo, i più numerosi prima. */
+    val genres: List<String> = catalog.genres.filter { it in genreIndex } +
+        genreIndex.keys.filter { it !in catalog.genres }.sortedByDescending { genreIndex[it]!!.size }
 
     private fun index(people: (Title) -> List<String>) =
         titles.flatMap { t -> people(t).map { normalize(it) to t } }.groupBy({ it.first }, { it.second })

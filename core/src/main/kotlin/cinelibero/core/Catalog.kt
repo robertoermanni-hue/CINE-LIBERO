@@ -76,6 +76,7 @@ data class Catalog(
     val attribution: String = "",
     val platforms: Map<String, Platform> = emptyMap(),
     val collections: List<String> = emptyList(),
+    val genres: List<String> = emptyList(), // ordine delle categorie scelto dall'utente
     val people: People = People(),
     val titles: List<Title> = emptyList(),
 ) {

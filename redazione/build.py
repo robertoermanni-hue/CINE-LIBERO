@@ -123,7 +123,7 @@ def run(config_dir: Path, out: Path, previous: Path | None, *, tmdb, archive_fn,
         log.error("Catalogo troppo piccolo (%d titoli, ieri %d): NON pubblicato", len(titles), prev)
         return 2
 
-    catalog = Catalog(titles=titles, platforms=platforms, collections=list(cfg.collezioni),
+    catalog = Catalog(titles=titles, platforms=platforms, collections=list(cfg.collezioni), genres=list(cfg.generi),
                       people={"registi": cfg.registi, "attori": cfg.attori, "prioritari": cfg.prioritari},
                       generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     out = Path(out)
